@@ -38,7 +38,7 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
     if (trig.includes("maren") && state.inventory.includes("maren_private_ledger")) return true;
     return false;
   });
-  if (lev && !state.flags[`${lev.scene_id}_done`]) return lev;
+  if (lev && !state.flags[`${lev.scene_id}_done`] && !state.flags[`${lev.scene_id}_used`]) return lev;
 
   // 4. Betrayal Confrontation
   if (state.flags[`intent_to_betray_${npcId}`]) {
@@ -102,12 +102,12 @@ export function applyScriptEffects(effectsRaw, state, npcId, quests) {
     logs.push(`Contact Added: ${npcId.toUpperCase()}`);
   }
 
-  // Silver delta
-  const silverMatch = raw.match(/silver\s*\+(\d+)/i);
-  if (silverMatch) {
-    const amt = parseInt(silverMatch[1], 10);
-    state.player.silver += amt;
-    logs.push(`+${amt} Silver`);
+  // Silver delta (+N or -N)
+  for (const m of raw.matchAll(/silver\s*([+-]\d+)/gi)) {
+    const amt = parseInt(m[1], 10);
+    state.player.silver = Math.max(0, state.player.silver + amt);
+    logs.push(`${amt >= 0 ? "+" : ""}${amt} Silver`);
+    if (npcId === "maren" && amt === 50) state.flags.maren_paid_upfront = true;
   }
 
   // Inventory add
@@ -196,8 +196,54 @@ export function applyScriptEffects(effectsRaw, state, npcId, quests) {
   return logs;
 }
 
+const QUEST_SILVER = {
+  ledger_of_oaths: [150, 50],
+  unmarked_crates: [200, 100],
+  silent_stones: [150, 90],
+  ember_tithe: [220, 150],
+  cold_iron_warm_gold: [180, 100],
+  thaws_warning: [160, 100],
+  dry_bargain: [200, 120],
+  borrowed_ledger: [220, 120],
+  sunken_valve: [180, 100],
+  ashes_of_the_pact: [180, 100],
+  bitter_harvest: [200, 110],
+  spore_bridge: [150, 90],
+  root_wake: [180, 100],
+  ambush_at_ridge: [200, 110],
+  break_the_cage: [220, 120],
+};
+
+function completeQuestTurnIn(q, state, npcId, isMessy, silverOverride, logs) {
+  state.flags[`${npcId}_quest_turned_in`] = true;
+  if (!q) return;
+  state.activeQuests = state.activeQuests.filter((x) => x !== q.id);
+  if (!state.completedQuests.includes(q.id)) {
+    state.completedQuests.push(q.id);
+    if (isMessy && !state.messyQuests.includes(q.id)) {
+      state.messyQuests.push(q.id);
+    }
+    const [cleanAmt, messyAmt] = QUEST_SILVER[q.id] || [150, 90];
+    let reward = silverOverride !== null ? silverOverride : (isMessy ? messyAmt : cleanAmt);
+    if (silverOverride === null && q.id === "ledger_of_oaths" && !isMessy && state.flags.maren_paid_upfront) {
+      reward = Math.max(0, reward - 50);
+    }
+    if (reward > 0) state.player.silver += reward;
+    logs.push(`Mission Completed: ${q.title}${reward > 0 ? ` (+${reward} Silver)` : ""}`);
+    if (q.trajectory && state.trajectoryScores[q.trajectory] !== undefined) {
+      state.trajectoryScores[q.trajectory] += 3;
+      if ((state.trajectoryScores[q.trajectory] >= 10 || state.completedQuests.length >= 5) && !state.endingUnlocked) {
+        state.endingUnlocked = q.trajectory;
+        logs.push("Great Conduit Finale Unlocked! Head to Stonehenge at (0, 0).");
+      }
+    }
+  }
+  if (state.trackedQuest === q.id) state.trackedQuest = state.activeQuests[0] || null;
+}
+
 export function applyChoiceSelection(row, choice, choiceIdx, state, npcId, quests) {
   const logs = [];
+  const prevSilver = state.player.silver;
   if (choice && choice.effects) {
     logs.push(...applyScriptEffects(choice.effects, state, npcId, quests));
   }
@@ -220,29 +266,38 @@ export function applyChoiceSelection(row, choice, choiceIdx, state, npcId, quest
     }
   }
 
+  if (row && row.state === "09_LEVERAGE_OVERRIDE" && npcId) {
+    state.flags[`${row.scene_id}_done`] = true;
+    state.flags[`${row.scene_id}_used`] = true;
+    const lbl = choice?.label || "";
+    const mSilver = lbl.match(/(\d+)\s*silver/i);
+    let paidLev = false;
+    if (mSilver && state.player.silver === prevSilver) {
+      const amt = parseInt(mSilver[1], 10);
+      state.player.silver += amt;
+      logs.push(`+${amt} Silver`);
+      paidLev = true;
+    }
+    if (state.flags[`${npcId}_quest_ready`] && !state.flags[`${npcId}_quest_turned_in`]) {
+      const q = quests.find((x) => x.giver === npcId);
+      completeQuestTurnIn(q, state, npcId, Boolean(state.flags[`${npcId}_quest_messy`]), paidLev ? 0 : null, logs);
+    }
+  }
+
+  if (row && row.state === "04_MID_QUEST_INTERCEPT" && state.player.silver === prevSilver) {
+    const lbl = choice?.label || "";
+    if (/take bribe|250 silver/i.test(lbl)) {
+      state.player.silver += 250;
+      logs.push("+250 Silver (Bribe)");
+    } else if (/pay for silence|take the 100 silver/i.test(lbl)) {
+      state.player.silver = Math.max(0, state.player.silver - 100);
+      logs.push("-100 Silver (Silence Bribe)");
+    }
+  }
+
   if (row && (row.state === "05_TURN_IN_CLEAN" || row.state === "06_TURN_IN_MESSY") && npcId) {
     const q = quests.find((x) => x.giver === npcId);
-    state.flags[`${npcId}_quest_turned_in`] = true;
-    if (q) {
-      state.activeQuests = state.activeQuests.filter((x) => x !== q.id);
-      if (!state.completedQuests.includes(q.id)) {
-        state.completedQuests.push(q.id);
-        if (row.state === "06_TURN_IN_MESSY" && !state.messyQuests.includes(q.id)) {
-          state.messyQuests.push(q.id);
-        }
-        const reward = row.state === "05_TURN_IN_CLEAN" ? 150 : 90;
-        state.player.silver += reward;
-        logs.push(`Mission Completed: ${q.title} (+${reward} Silver)`);
-        if (q.trajectory && state.trajectoryScores[q.trajectory] !== undefined) {
-          state.trajectoryScores[q.trajectory] += 3;
-          if ((state.trajectoryScores[q.trajectory] >= 10 || state.completedQuests.length >= 5) && !state.endingUnlocked) {
-            state.endingUnlocked = q.trajectory;
-            logs.push("Great Conduit Finale Unlocked! Head to Stonehenge at (0, 0).");
-          }
-        }
-      }
-      if (state.trackedQuest === q.id) state.trackedQuest = state.activeQuests[0] || null;
-    }
+    completeQuestTurnIn(q, state, npcId, row.state === "06_TURN_IN_MESSY", null, logs);
   }
 
   return logs;
