@@ -417,70 +417,274 @@ const NPC_PLACEMENTS = [
   { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.22, 0.46, 0.24], skin: [0.50, 0.34, 0.24], head: "crown",  prop: "staff" },
   { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.26, 0.38, 0.22], skin: [0.76, 0.58, 0.46], head: "hood",   prop: "spear" },
   { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.34, 0.22, 0.44], skin: [0.56, 0.38, 0.28], head: "hood",   prop: "lantern" },
-].map((n) => {
+].map((n, idx) => {
   const [wx, wz] = toWorld(n.dx, n.dz);
   const wy = n.deckY !== undefined ? n.deckY : getHeight(wx, wz);
-  return { ...n, wx, wy, wz };
+  return {
+    ...n, wx, wy, wz,
+    homeX: wx, homeZ: wz,
+    wanderR: n.slumped ? 0 : (n.deckY !== undefined ? 3.0 : 8.5),
+    yaw: hash2(idx, 5) * Math.PI * 2,
+    targetX: wx, targetZ: wz,
+    wait: 0.8 + hash2(idx, 7) * 2.5,
+    walkPhase: 0,
+    faceStyle: idx % 6,
+    speed: 2.2 + hash2(idx, 19) * 0.8,
+  };
 });
 
-// All 15 Quest Objectives mapped across the 700x700m world
+// All 15 Quest Objectives mapped across the 700x700m world (each with a 3D mission character)
 const QUEST_OBJECTIVES = [
-  { questId: "ledger_of_oaths",     giver: "maren",    label: "Border Shrine Pact Seal",        dx: 38,   dz: 52,   gateItem: null,                interceptId: "INT_002", killId: "KILL_003", killTarget: "maren",    rewardItem: "pact_seal",            note: "Final version features Vespera's shrine standoff & stealth guard." },
-  { questId: "unmarked_crates",     giver: "bramwell", label: "Forest-Plains Ridge Drop",       dx: 62,   dz: 68,   gateItem: null,                interceptId: "INT_001", killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features Rowan's ridge patrol & crate haul." },
-  { questId: "silent_stones",       giver: "lina",     label: "Swamp Resonance Monolith",       dx: 126,  dz: -58,  gateItem: "spore_filter_mask", interceptId: null,      killId: null,       killTarget: null,       rewardItem: "leyline_readings",     note: "Final version features resonance tuning fork timing minigame." },
-  { questId: "ember_tithe",         giver: "kael",     label: "Canopy Heartwood Outpost",       dx: 92,   dz: 86,   gateItem: "briar_shears",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features Briar Guard patrol cones & timber seizure." },
-  { questId: "cold_iron_warm_gold", giver: "orin",     label: "Frostspire Pass Checkpoint",     dx: 0,    dz: -78,  gateItem: null,                interceptId: "INT_003", killId: "KILL_004", killTarget: "kael",     rewardItem: null,                   note: "Final version features Kael's pass stealth & geothermal valve sabotage." },
-  { questId: "thaws_warning",       giver: "freya",    label: "Frostspire Glacier Ridge",       dx: -36,  dz: -114, gateItem: "ice_crampons",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features icy ridge balance & vial delivery." },
-  { questId: "dry_bargain",         giver: "zahir",    label: "Oakhaven Well-Taps Border",      dx: -38,  dz: 62,   gateItem: null,                interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features brass valve lock & Plains guard patrol." },
-  { questId: "borrowed_ledger",     giver: "tariq",    label: "Zahir's Study & Chalice",        dx: -124, dz: -24,  gateItem: "lockpick_kit",      interceptId: null,      killId: "KILL_001", killTarget: "zahir",    rewardItem: "zahir_water_ledger",   note: "Final version features lockpick timing minigame & chalice poison option." },
-  { questId: "sunken_valve",        giver: "nadia",    label: "Flooded Oasis Vault",            dx: -122, dz: 4,    gateItem: "diving_respirator", interceptId: "INT_005", killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features underwater breath-meter & Tariq intercept." },
-  { questId: "ashes_of_the_pact",   giver: "vespera",  label: "Border Shrine Brazier",          dx: 42,   dz: 50,   gateItem: null,                interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features torch ignition & Pact Guard pursuit." },
-  { questId: "bitter_harvest",      giver: "gideon",   label: "Canopy Sacred Grove",            dx: 108,  dz: 96,   gateItem: null,                interceptId: "INT_007", killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features Rowan's sacred grove ambush." },
-  { questId: "spore_bridge",        giver: "tamsin",   label: "Mirehollow-Forest Trail",        dx: 88,   dz: 24,   gateItem: "spore_filter_mask", interceptId: "INT_004", killId: "KILL_005", killTarget: "gideon",   rewardItem: null,                   note: "Final version features spore-mist stealth & Gideon's lab swap." },
-  { questId: "root_wake",           giver: "yara",     label: "3rd Border Grove Ritual",        dx: 68,   dz: 48,   gateItem: null,                interceptId: "INT_008", killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features Sable's ritual disruption standoff." },
-  { questId: "ambush_at_ridge",     giver: "rowan",    label: "Caravan Ambush Ridge",           dx: 54,   dz: 60,   gateItem: null,                interceptId: "INT_006", killId: "KILL_002", killTarget: "bramwell", rewardItem: null,                   note: "Final version features caravan timing ambush & Hearthstone rig." },
-  { questId: "break_the_cage",      giver: "sable",    label: "Sanctum Heartwood Vault",        dx: 118,  dz: 108,  gateItem: "lockpick_kit",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   note: "Final version features lockpick minigame inside Yara's sanctum." },
-].map((o) => {
+  { questId: "ledger_of_oaths",     giver: "maren",    label: "Border Shrine Pact Seal",        dx: 38,   dz: 52,   gateItem: null,                interceptId: "INT_002", killId: "KILL_003", killTarget: "maren",    rewardItem: "pact_seal",            coat: [0.36, 0.24, 0.42], skin: [0.70, 0.54, 0.44], head: "hood",   prop: "staff",   note: "Final version features Vespera's shrine standoff & stealth guard." },
+  { questId: "unmarked_crates",     giver: "bramwell", label: "Forest-Plains Ridge Drop",       dx: 62,   dz: 68,   gateItem: null,                interceptId: "INT_001", killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.32, 0.42, 0.24], skin: [0.74, 0.56, 0.42], head: "hood",   prop: "satchel", note: "Final version features Rowan's ridge patrol & crate haul." },
+  { questId: "silent_stones",       giver: "lina",     label: "Swamp Resonance Monolith",       dx: 126,  dz: -58,  gateItem: "spore_filter_mask", interceptId: null,      killId: null,       killTarget: null,       rewardItem: "leyline_readings",     coat: [0.22, 0.40, 0.44], skin: [0.66, 0.50, 0.40], head: "hood",   prop: "lantern", note: "Final version features resonance tuning fork timing minigame." },
+  { questId: "ember_tithe",         giver: "kael",     label: "Canopy Heartwood Outpost",       dx: 92,   dz: 86,   gateItem: "briar_shears",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.24, 0.44, 0.22], skin: [0.62, 0.44, 0.32], head: "crown",  prop: "spear",   note: "Final version features Briar Guard patrol cones & timber seizure." },
+  { questId: "cold_iron_warm_gold", giver: "orin",     label: "Frostspire Pass Checkpoint",     dx: 0,    dz: -78,  gateItem: null,                interceptId: "INT_003", killId: "KILL_004", killTarget: "kael",     rewardItem: null,                   coat: [0.34, 0.38, 0.46], skin: [0.74, 0.58, 0.48], head: "helm",   prop: "spear",   note: "Final version features Kael's pass stealth & geothermal valve sabotage." },
+  { questId: "thaws_warning",       giver: "freya",    label: "Frostspire Glacier Ridge",       dx: -36,  dz: -114, gateItem: "ice_crampons",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.26, 0.48, 0.62], skin: [0.80, 0.66, 0.60], head: "hood",   prop: "staff",   note: "Final version features icy ridge balance & vial delivery." },
+  { questId: "dry_bargain",         giver: "zahir",    label: "Oakhaven Well-Taps Border",      dx: -38,  dz: 62,   gateItem: null,                interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.58, 0.42, 0.18], skin: [0.62, 0.44, 0.32], head: "turban", prop: "spear",   note: "Final version features brass valve lock & Plains guard patrol." },
+  { questId: "borrowed_ledger",     giver: "tariq",    label: "Zahir's Study & Chalice",        dx: -124, dz: -24,  gateItem: "lockpick_kit",      interceptId: null,      killId: "KILL_001", killTarget: "zahir",    rewardItem: "zahir_water_ledger",   coat: [0.52, 0.36, 0.20], skin: [0.64, 0.46, 0.34], head: "turban", prop: "scroll",  note: "Final version features lockpick timing minigame & chalice poison option." },
+  { questId: "sunken_valve",        giver: "nadia",    label: "Flooded Oasis Vault",            dx: -122, dz: 4,    gateItem: "diving_respirator", interceptId: "INT_005", killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.20, 0.48, 0.52], skin: [0.60, 0.42, 0.32], head: "hood",   prop: "lantern", note: "Final version features underwater breath-meter & Tariq intercept." },
+  { questId: "ashes_of_the_pact",   giver: "vespera",  label: "Border Shrine Brazier",          dx: 42,   dz: 50,   gateItem: null,                interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.42, 0.24, 0.20], skin: [0.70, 0.54, 0.44], head: "silver", prop: "staff",   note: "Final version features torch ignition & Pact Guard pursuit." },
+  { questId: "bitter_harvest",      giver: "gideon",   label: "Canopy Sacred Grove",            dx: 108,  dz: 96,   gateItem: null,                interceptId: "INT_007", killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.22, 0.44, 0.26], skin: [0.58, 0.40, 0.30], head: "crown",  prop: "spear",   note: "Final version features Rowan's sacred grove ambush." },
+  { questId: "spore_bridge",        giver: "tamsin",   label: "Mirehollow-Forest Trail",        dx: 88,   dz: 24,   gateItem: "spore_filter_mask", interceptId: "INT_004", killId: "KILL_005", killTarget: "gideon",   rewardItem: null,                   coat: [0.24, 0.38, 0.30], skin: [0.76, 0.62, 0.52], head: "hood",   prop: "vials",   note: "Final version features spore-mist stealth & Gideon's lab swap." },
+  { questId: "root_wake",           giver: "yara",     label: "3rd Border Grove Ritual",        dx: 68,   dz: 48,   gateItem: null,                interceptId: "INT_008", killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.28, 0.46, 0.24], skin: [0.54, 0.36, 0.26], head: "crown",  prop: "staff",   note: "Final version features Sable's ritual disruption standoff." },
+  { questId: "ambush_at_ridge",     giver: "rowan",    label: "Caravan Ambush Ridge",           dx: 54,   dz: 60,   gateItem: null,                interceptId: "INT_006", killId: "KILL_002", killTarget: "bramwell", rewardItem: null,                   coat: [0.46, 0.32, 0.18], skin: [0.72, 0.54, 0.40], head: "hat",    prop: "hammer",  note: "Final version features caravan timing ambush & Hearthstone rig." },
+  { questId: "break_the_cage",      giver: "sable",    label: "Sanctum Heartwood Vault",        dx: 118,  dz: 108,  gateItem: "lockpick_kit",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.32, 0.36, 0.44], skin: [0.68, 0.50, 0.38], head: "helm",   prop: "spear",   note: "Final version features lockpick minigame inside Yara's sanctum." },
+].map((o, idx) => {
   const [wx, wz] = toWorld(o.dx, o.dz);
-  return { ...o, wx, wy: getHeight(wx, wz), wz };
+  return {
+    ...o, wx, wy: getHeight(wx, wz), wz,
+    homeX: wx, homeZ: wz, wanderR: 3.5,
+    yaw: hash2(idx, 23) * Math.PI * 2,
+    targetX: wx, targetZ: wz,
+    wait: 1.0 + hash2(idx, 31) * 2.0,
+    walkPhase: 0, speed: 1.9, faceStyle: (idx + 2) % 6,
+  };
 });
 
-function addNpc3D(mb, npc) {
-  const { wx: x, wy: y, wz: z, coat, skin, head, prop, slumped } = npc;
-  if (slumped) {
-    mb.addBox(x, y + 0.35, z, 1.4, 0.5, 0.8, coat, 0, 0.4);
-    mb.addBox(x + 0.65, y + 0.48, z - 0.1, 0.5, 0.5, 0.5, skin, 0, 0.4);
+// Populated Background Villagers & Roaming Travelers (non-story ambient NPCs)
+const AMBIENT_BARKS = [
+  "Lovely breeze off the ring road today, Wayfinder.",
+  "I keep hearing humming from the Great Conduit at night...",
+  "Watch your boots near Mirehollow — the mud never lets go.",
+  "Have you seen the prices at Tariq's bazaar lately? Daylight robbery!",
+  "My cousin swore he saw a glowing pillar blink twice yesterday.",
+  "Stay on the high ridges if you're heading toward Frostspire.",
+  "Funny thing — I left my lantern on a fencepost and a crow flew off with it.",
+  "Water quotas, iron tithes... folks just want a quiet supper.",
+  "Don't mind me, just counting clouds until the shift bell rings.",
+  "If you smell ozone, you're standing too close to a Waystone.",
+  "Bramwell's wagons always creak louder when they're hauling 'flour.'",
+  "Someone dropped three silver near the well and I'm still looking for it.",
+  "Safe travels, stranger. Keep your cloak dry.",
+  "I once tried to race a mountain goat up Frostspire. The goat won.",
+  "The canopy trees whisper if you stand still long enough.",
+  "Did you hear? A Pact courier's cart went up in flames near Oakhaven!",
+  "Two moons? No, that's just me squinting after three cups of spore-tea.",
+  "Good day! Or is it dusk already? Hard to tell under these pines.",
+  "Always carry climbing gear if you're heading up the steep crags.",
+  "I told my neighbor the Stonehenge stones moved an inch. He laughed.",
+  "Nothing beats warm bread after patrolling the border road.",
+  "Keep your lantern lit in the dark — unless you're trying not to be seen.",
+  "They say Elder Maren hasn't slept since the last hearth council.",
+  "Mind the aqueducts in Sunreach; Vizier Zahir's guards watch every valve.",
+];
+
+const BG_COATS = [
+  [0.38, 0.30, 0.22], [0.24, 0.36, 0.44], [0.46, 0.26, 0.20], [0.28, 0.42, 0.26],
+  [0.52, 0.40, 0.20], [0.34, 0.26, 0.38], [0.42, 0.38, 0.32], [0.22, 0.34, 0.34],
+];
+const BG_SKINS = [
+  [0.78, 0.62, 0.50], [0.70, 0.52, 0.40], [0.62, 0.44, 0.32], [0.52, 0.36, 0.26], [0.82, 0.68, 0.58],
+];
+const BG_HEADS = ["hair", "hood", "hat", "bun", "silver", "turban"];
+const BG_PROPS = ["satchel", "scroll", "staff", "lantern", "satchel", "hammer"];
+
+const BACKGROUND_NPCS = (() => {
+  const list = [];
+  let seq = 0;
+  const addCluster = (count, cxD, czD, spreadD, wanderR, roleLabel, fixedDeckY = undefined, globalRoam = false) => {
+    for (let i = 0; i < count; i++) {
+      const a = hash2(seq, 11) * Math.PI * 2;
+      const r = (0.2 + hash2(seq, 29) * 0.8) * spreadD;
+      const dx = cxD + Math.cos(a) * r;
+      const dz = czD + Math.sin(a) * r;
+      const [wx, wz] = toWorld(dx, dz);
+      const wy = fixedDeckY !== undefined ? fixedDeckY : getHeight(wx, wz);
+      list.push({
+        id: `bg_${seq}`,
+        roleLabel,
+        wx, wy, wz,
+        homeX: wx, homeZ: wz,
+        wanderR,
+        globalRoam,
+        deckY: fixedDeckY,
+        yaw: hash2(seq, 43) * Math.PI * 2,
+        targetX: wx, targetZ: wz,
+        wait: hash2(seq, 61) * 3.5,
+        walkPhase: hash2(seq, 73) * Math.PI * 2,
+        speed: 1.8 + hash2(seq, 89) * 1.1,
+        coat: BG_COATS[seq % BG_COATS.length],
+        skin: BG_SKINS[(seq * 3) % BG_SKINS.length],
+        head: BG_HEADS[(seq * 5) % BG_HEADS.length],
+        prop: BG_PROPS[(seq * 7) % BG_PROPS.length],
+        faceStyle: seq % 6,
+      });
+      seq++;
+    }
+  };
+
+  addCluster(14, 0, 80, 14, 24, "OAKHAVEN VILLAGER");
+  addCluster(10, 0, -114, 12, 20, "FROSTSPIRE TOWNSPERSON");
+  addCluster(12, -112, -14, 13, 22, "SUNREACH CITIZEN");
+  addCluster(6, 98, -20, 6, 9, "MIREHOLLOW BOGFOLK", 1.85);
+  addCluster(4, 62, -10, 6, 12, "MIREHOLLOW BOGFOLK");
+  addCluster(10, 112, 102, 13, 22, "CANOPY FORAGER");
+  // Countryside & Ring Road roamers across the Shattered Ring
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + 0.17;
+    const rad = 52 + hash2(i, 97) * 52;
+    const dx = Math.cos(a) * rad, dz = Math.sin(a) * rad;
+    const [wx, wz] = toWorld(dx, dz);
+    list.push({
+      id: `bg_${seq}`,
+      roleLabel: "WANDERING TRAVELER",
+      wx, wy: getHeight(wx, wz), wz,
+      homeX: 0, homeZ: 0,
+      wanderR: 260,
+      globalRoam: true,
+      yaw: a + Math.PI * 0.5,
+      targetX: wx, targetZ: wz,
+      wait: hash2(seq, 61) * 2.5,
+      walkPhase: hash2(seq, 73) * Math.PI * 2,
+      speed: 2.4 + hash2(seq, 89) * 1.1,
+      coat: BG_COATS[seq % BG_COATS.length],
+      skin: BG_SKINS[(seq * 3) % BG_SKINS.length],
+      head: BG_HEADS[(seq * 5) % BG_HEADS.length],
+      prop: BG_PROPS[(seq * 7) % BG_PROPS.length],
+      faceStyle: seq % 6,
+    });
+    seq++;
+  }
+  return list;
+})();
+
+function updateWanderer(p, dt, isFrozen) {
+  if (p.slumped || p.wanderR <= 0) return;
+  if (isFrozen) {
+    const dx = player.x - p.wx, dz = player.z - p.wz;
+    if (dx * dx + dz * dz > 0.01) p.yaw = Math.atan2(dx, dz);
     return;
   }
-  mb.addBox(x - 0.22, y + 0.45, z, 0.26, 0.9, 0.28, [0.18, 0.15, 0.13]);
-  mb.addBox(x + 0.22, y + 0.45, z, 0.26, 0.9, 0.28, [0.18, 0.15, 0.13]);
-  mb.addBox(x, y + 1.35, z, 0.82, 1.0, 0.48, coat);
-  mb.addBox(x - 0.54, y + 1.32, z, 0.24, 0.85, 0.26, coat);
-  mb.addBox(x + 0.54, y + 1.32, z, 0.24, 0.85, 0.26, coat);
-  mb.addBox(x, y + 2.15, z, 0.52, 0.54, 0.52, skin);
-  if (head === "helm") mb.addBox(x, y + 2.42, z, 0.58, 0.34, 0.58, [0.64, 0.70, 0.78]);
-  else if (head === "turban") mb.addBox(x, y + 2.45, z, 0.66, 0.34, 0.66, [0.88, 0.76, 0.48]);
-  else if (head === "hood") mb.addPyramid(x, y + 2.25, z, 0.44, 0.45, 5, coat);
-  else if (head === "hat") mb.addBox(x, y + 2.44, z, 0.78, 0.14, 0.78, [0.36, 0.24, 0.14]);
-  else if (head === "crown") mb.addBox(x, y + 2.46, z, 0.56, 0.20, 0.56, [0.58, 0.86, 0.44], 0.2);
-  else if (head === "silver") mb.addBox(x, y + 2.40, z, 0.58, 0.24, 0.58, [0.78, 0.80, 0.84]);
-  else mb.addBox(x, y + 2.42, z, 0.56, 0.24, 0.56, [0.22, 0.16, 0.14]);
+  if (p.wait > 0) {
+    p.wait -= dt;
+    return;
+  }
+  const dx = p.targetX - p.wx, dz = p.targetZ - p.wz;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.8) {
+    p.wait = 1.5 + Math.random() * 3.8;
+    const a = Math.random() * Math.PI * 2;
+    const r = (p.globalRoam ? 0.25 + Math.random() * 0.75 : Math.random()) * p.wanderR;
+    p.targetX = Math.max(-HALF + 22, Math.min(HALF - 22, p.homeX + Math.cos(a) * r));
+    p.targetZ = Math.max(-HALF + 22, Math.min(HALF - 22, p.homeZ + Math.sin(a) * r));
+    return;
+  }
+  const step = Math.min(dist, p.speed * dt);
+  const nx = p.wx + (dx / dist) * step;
+  const nz = p.wz + (dz / dist) * step;
+  const ndx = nx * DIORAMA_SCALE, ndz = nz * DIORAMA_SCALE;
+  const blockedGlobal = p.globalRoam && (Math.hypot(ndx, ndz) < 28 || (ndx > 50 && ndz < 28));
+  const curH = p.deckY !== undefined ? p.deckY : getHeight(p.wx, p.wz);
+  const nextH = p.deckY !== undefined ? p.deckY : getHeight(nx, nz);
+  if (blockedGlobal || (p.deckY === undefined && Math.abs(nextH - curH) > 2.4)) {
+    p.targetX = p.wx; p.targetZ = p.wz; p.wait = 0.5 + Math.random() * 1.5;
+    return;
+  }
+  p.wx = nx;
+  p.wz = nz;
+  p.wy = nextH;
+  p.yaw = Math.atan2(dx, dz);
+  p.walkPhase += dt * 7.5;
+}
 
+function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
+  const { wx: x, wy: y, wz: z, coat, skin, head, prop, slumped, faceStyle = 0 } = npc;
+  const cos = Math.cos(rotY), sin = Math.sin(rotY);
+  const box = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
+    mb.addBox(x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos, sx, sy, sz, col, em, -rotY);
+  };
+
+  if (slumped) {
+    box(0, 0.35, 0, 1.4, 0.5, 0.8, coat, 0);
+    box(0.65, 0.48, -0.1, 0.5, 0.5, 0.5, skin, 0);
+    return;
+  }
+
+  const sw = Math.sin(walkPhase) * 0.18;
+  // Legs & Torso & Arms
+  box(-0.20, 0.45, sw, 0.25, 0.9, 0.27, [0.18, 0.15, 0.13]);
+  box(0.20, 0.45, -sw, 0.25, 0.9, 0.27, [0.18, 0.15, 0.13]);
+  box(0, 1.35, 0, 0.82, 1.0, 0.48, coat);
+  box(-0.54, 1.32, -sw * 0.8, 0.24, 0.85, 0.26, coat);
+  box(0.54, 1.32, sw * 0.8, 0.24, 0.85, 0.26, coat);
+
+  // Head + Stylized 3D Face (+z front)
+  box(0, 2.15, 0, 0.52, 0.54, 0.52, skin);
+  const hairCol = head === "silver" ? [0.78, 0.80, 0.84] : [0.22, 0.16, 0.14];
+  const noseCol = [Math.max(0, skin[0] - 0.10), Math.max(0, skin[1] - 0.10), Math.max(0, skin[2] - 0.09)];
+  const lipCol = [Math.max(0, skin[0] - 0.22), Math.max(0, skin[1] - 0.25), Math.max(0, skin[2] - 0.22)];
+
+  // Eyes (white sclera + dark iris)
+  box(-0.12, 2.19, 0.264, 0.10, 0.07, 0.025, [0.95, 0.95, 0.92]);
+  box(0.12, 2.19, 0.264, 0.10, 0.07, 0.025, [0.95, 0.95, 0.92]);
+  box(-0.11, 2.19, 0.274, 0.055, 0.055, 0.02, [0.10, 0.12, 0.16]);
+  box(0.11, 2.19, 0.274, 0.055, 0.055, 0.02, [0.10, 0.12, 0.16]);
+
+  // Expressive Brows, Nose & Mouth
+  box(-0.12, 2.265, 0.268, 0.12, 0.032, 0.025, hairCol);
+  box(0.12, 2.265 + (faceStyle === 3 ? 0.02 : 0), 0.268, 0.12, 0.032, 0.025, hairCol);
+  box(0, 2.125, 0.285, 0.085, 0.11, 0.08, noseCol);
+  box(0, 2.015, 0.268, 0.16, 0.045, 0.03, lipCol);
+
+  // Stylized Face Variations
+  if (faceStyle === 1 || faceStyle === 4) {
+    box(0, 1.93, 0.24, 0.36, 0.15, 0.12, hairCol); // beard/chin
+    box(0, 2.05, 0.275, 0.22, 0.04, 0.03, hairCol); // mustache
+  } else if (faceStyle === 2) {
+    box(-0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]); // rosy cheeks
+    box(0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]);
+  } else if (faceStyle === 3) {
+    box(-0.14, 2.17, 0.272, 0.03, 0.16, 0.02, [0.55, 0.22, 0.22]); // cheek/brow scar
+  } else if (faceStyle === 5) {
+    box(0.12, 2.19, 0.282, 0.12, 0.10, 0.02, [0.88, 0.74, 0.30], 0.15); // brass monocle
+  }
+
+  // Headgear
+  if (head === "helm") box(0, 2.42, 0, 0.58, 0.34, 0.58, [0.64, 0.70, 0.78]);
+  else if (head === "turban") box(0, 2.45, 0, 0.66, 0.34, 0.66, [0.88, 0.76, 0.48]);
+  else if (head === "hood") mb.addPyramid(x, y + 2.25, z, 0.44, 0.45, 5, coat);
+  else if (head === "hat") box(0, 2.44, 0, 0.78, 0.14, 0.78, [0.36, 0.24, 0.14]);
+  else if (head === "crown") box(0, 2.46, 0, 0.56, 0.20, 0.56, [0.58, 0.86, 0.44], 0.2);
+  else if (head === "silver") box(0, 2.40, 0, 0.58, 0.24, 0.58, [0.78, 0.80, 0.84]);
+  else box(0, 2.42, 0, 0.56, 0.24, 0.56, [0.22, 0.16, 0.14]);
+
+  // Held Props
   if (prop === "staff") {
-    mb.addBox(x + 0.68, y + 1.4, z + 0.1, 0.12, 2.8, 0.12, [0.42, 0.28, 0.16]);
-    mb.addBox(x + 0.68, y + 2.85, z + 0.1, 0.26, 0.26, 0.26, [0.35, 0.90, 1.0], 0.85);
+    box(0.68, 1.4, 0.1, 0.12, 2.8, 0.12, [0.42, 0.28, 0.16]);
+    box(0.68, 2.85, 0.1, 0.26, 0.26, 0.26, [0.35, 0.90, 1.0], 0.85);
   } else if (prop === "spear") {
-    mb.addBox(x + 0.68, y + 1.5, z + 0.1, 0.11, 3.0, 0.11, [0.36, 0.24, 0.14]);
-    mb.addPyramid(x + 0.68, y + 3.0, z + 0.1, 0.18, 0.45, 4, [0.74, 0.80, 0.88]);
+    box(0.68, 1.5, 0.1, 0.11, 3.0, 0.11, [0.36, 0.24, 0.14]);
+    mb.addPyramid(x + 0.68 * cos + 0.1 * sin, y + 3.0, z - 0.68 * sin + 0.1 * cos, 0.18, 0.45, 4, [0.74, 0.80, 0.88]);
   } else if (prop === "lantern") {
-    mb.addBox(x - 0.65, y + 1.05, z + 0.2, 0.24, 0.34, 0.24, [1.0, 0.80, 0.35], 0.9);
+    box(-0.65, 1.05, 0.2, 0.24, 0.34, 0.24, [1.0, 0.80, 0.35], 0.9);
   } else if (prop === "hammer") {
-    mb.addBox(x + 0.64, y + 1.2, z + 0.2, 0.14, 1.4, 0.14, [0.4, 0.26, 0.14]);
-    mb.addBox(x + 0.64, y + 1.85, z + 0.2, 0.46, 0.28, 0.28, [0.55, 0.58, 0.64]);
+    box(0.64, 1.2, 0.2, 0.14, 1.4, 0.14, [0.4, 0.26, 0.14]);
+    box(0.64, 1.85, 0.2, 0.46, 0.28, 0.28, [0.55, 0.58, 0.64]);
   } else if (prop === "vials") {
-    mb.addBox(x + 0.45, y + 1.2, z + 0.26, 0.20, 0.24, 0.14, [0.35, 0.95, 0.65], 0.7);
+    box(0.45, 1.2, 0.26, 0.20, 0.24, 0.14, [0.35, 0.95, 0.65], 0.7);
   } else {
-    mb.addBox(x - 0.48, y + 1.05, z - 0.1, 0.26, 0.38, 0.32, [0.52, 0.36, 0.20]);
+    box(-0.48, 1.05, -0.1, 0.26, 0.38, 0.32, [0.52, 0.36, 0.20]);
   }
 }
 
@@ -617,7 +821,6 @@ function buildWorldMesh() {
     mb.addPyramid(wx, wy + 2.4 * s, wz, 2.3 * s, 4.5 * s, 6, [0.15, 0.37, 0.19]);
   }
 
-  for (const npc of NPC_PLACEMENTS) addNpc3D(mb, npc);
   return mb.upload();
 }
 
@@ -847,6 +1050,26 @@ function openNpcDialogue(npc) {
     return;
   }
 
+  if (npc.kind === "ambient") {
+    const bgRef = BACKGROUND_NPCS.find((b) => b.id === npc.id);
+    if (bgRef) bgRef.yaw = Math.atan2(player.x - bgRef.wx, player.z - bgRef.wz);
+    dialogueOpen = true;
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    activeDialogRow = null;
+    activeDialogNpc = null;
+    dlgNameplate.textContent = npc.roleLabel || "VILLAGER";
+    dlgText.textContent = AMBIENT_BARKS[Math.floor(Math.random() * AMBIENT_BARKS.length)];
+    dlgChoices.innerHTML = "";
+    dlgContinue.classList.add("hidden");
+    const byeBtn = document.createElement("button");
+    byeBtn.className = "choice-btn";
+    byeBtn.innerHTML = `<span class="keycap">1</span> Safe travels.`;
+    byeBtn.addEventListener("click", () => closeDialogue(true));
+    dlgChoices.appendChild(byeBtn);
+    dialogueOverlay.classList.remove("hidden");
+    return;
+  }
+
   if (npc.kind === "objective") {
     handleQuestObjectiveInteract(npc);
     return;
@@ -1020,6 +1243,13 @@ function getNearbyTarget() {
   if (dw < bestD) { bestD = dw; best = WAYSTONE_WORLD; }
   const dc = Math.hypot(player.x - CONDUIT_ALTAR.wx, player.z - CONDUIT_ALTAR.wz);
   if (dc < bestD) { bestD = dc; best = CONDUIT_ALTAR; }
+  if (!best) {
+    let bgBestD = 7.5;
+    for (const bg of BACKGROUND_NPCS) {
+      const d = Math.hypot(player.x - bg.wx, player.z - bg.wz);
+      if (d < bgBestD) { bgBestD = d; best = { ...bg, kind: "ambient", name: bg.roleLabel }; }
+    }
+  }
   return best;
 }
 
@@ -1655,17 +1885,46 @@ function frame(now) {
   gl.disable(gl.BLEND); gl.uniform1f(loc.uAlpha, 1.0);
   drawBuffers(worldMesh);
 
-  // Dynamic Cart Flames + Active Quest Objective Beacons
+  // Update & Render Wandering Main NPCs, 3D Quest Characters + Beacons, and Background Villagers
   const dyn = new MeshBuilder();
   const fH = 1.8 + Math.sin(now * 0.018) * 0.4;
   dyn.addPyramid(cartX, cartY + 1.4, cartZ, 1.0, fH, 5, [1.0, 0.52, 0.10], 1.1);
   dyn.addPyramid(cartX + 0.5, cartY + 1.3, cartZ - 0.3, 0.6, fH * 0.8, 5, [1.0, 0.82, 0.22], 1.2);
 
+  const canWander = !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden");
+  for (const npc of NPC_PLACEMENTS) {
+    if (state.deadNpcs.includes(npc.id)) continue;
+    if (canWander) {
+      const talking = dialogueOpen && activeDialogNpc?.id === npc.id;
+      updateWanderer(npc, dt, talking);
+    }
+    if (Math.hypot(player.x - npc.wx, player.z - npc.wz) < 185) {
+      addNpc3D(dyn, npc, npc.yaw, npc.walkPhase);
+    }
+  }
+
   for (const obj of QUEST_OBJECTIVES) {
     if (!state.activeQuests.includes(obj.questId) && !isTestBenchMode) continue;
     if (state.flags[`${obj.giver}_quest_ready`]) continue;
-    const bob = Math.sin(now * 0.004 + obj.wx) * 0.4;
-    dyn.addPyramid(obj.wx, obj.wy + 1.8 + bob, obj.wz, 0.9, 2.2, 4, [0.35, 0.92, 1.0], 0.95);
+    if (canWander) {
+      const nearTalking = betaModalOpen && Math.hypot(player.x - obj.wx, player.z - obj.wz) < 14;
+      updateWanderer(obj, dt, nearTalking);
+    }
+    if (Math.hypot(player.x - obj.wx, player.z - obj.wz) < 185) {
+      addNpc3D(dyn, obj, obj.yaw, obj.walkPhase);
+    }
+    const bob = Math.sin(now * 0.004 + obj.wx) * 0.25;
+    dyn.addPyramid(obj.wx, obj.wy + 3.1 + bob, obj.wz, 0.42, 0.95, 4, [0.35, 0.92, 1.0], 0.95);
+  }
+
+  for (const bg of BACKGROUND_NPCS) {
+    if (canWander) {
+      const talkingBg = dialogueOpen && !activeDialogRow && Math.hypot(player.x - bg.wx, player.z - bg.wz) < 9;
+      updateWanderer(bg, dt, talkingBg);
+    }
+    if (Math.hypot(player.x - bg.wx, player.z - bg.wz) < 155) {
+      addNpc3D(dyn, bg, bg.yaw, bg.walkPhase);
+    }
   }
 
   for (const [key, arr] of [["pos", dyn.pos], ["norm", dyn.norm], ["col", dyn.col], ["em", dyn.em]]) {
