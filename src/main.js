@@ -1177,6 +1177,12 @@ const CRITTERS = (() => {
     const [wx, wz] = toWorld(c[0] + (hash2(i, 761) * 2 - 1) * 44, c[1] + (hash2(i, 769) * 2 - 1) * 44);
     list.push({ type: "firefly", wx, wy: Math.max(0.5, getHeight(wx, wz)), wz, phase: hash2(i, 773) * 6.28, col: i % 2 ? [0.98, 0.92, 0.36] : [0.58, 1.0, 0.45] });
   }
+  // 45 dedicated Mirehollow Swamp fireflies visible Day & Night (3x swamp density)
+  for (let i = 0; i < 45; i++) {
+    const dx = 54 + hash2(i, 853) * 90, dz = -115 + hash2(i, 859) * 136;
+    const [wx, wz] = toWorld(dx, dz);
+    list.push({ type: "firefly", alwaysOn: true, wx, wy: Math.max(0.3, getHeight(wx, wz)), wz, phase: hash2(i, 863) * 6.28, col: i % 2 ? [0.62, 1.0, 0.48] : [0.42, 0.96, 0.84] });
+  }
   for (let i = 0; i < 12; i++) {
     const dx = 60 + hash2(i, 809) * 78, dz = -105 + hash2(i, 811) * 118;
     const [wx, wz] = toWorld(dx, dz);
@@ -1249,18 +1255,34 @@ function isClimaxUnlocked() {
   return Boolean(state.endingUnlocked || state.completedQuests.length >= 5);
 }
 
+function getMissionTargetsForQuest(qId) {
+  const q = QUESTS.find((x) => x.id === qId);
+  const obj = QUEST_OBJECTIVES.find((o) => o.questId === qId);
+  if (!q || !obj) return [];
+  if (state.flags[`${q.giver}_quest_ready`]) {
+    const giverNpc = NPC_PLACEMENTS.find((n) => n.id === q.giver);
+    if (giverNpc) return [{ label: `Return to ${giverNpc.name} (${q.title})`, wx: giverNpc.wx, wz: giverNpc.wz }];
+  }
+  if (obj.gateItem && !state.inventory.includes(obj.gateItem)) {
+    const item = ITEMS[obj.gateItem];
+    if (item && state.player.silver >= (item.price || 0)) {
+      const vendors = NPC_PLACEMENTS.filter((n) => !state.deadNpcs.includes(n.id) && VENDOR_MAP[n.id] === item.vendor);
+      if (vendors.length > 0) {
+        return vendors.map((v) => ({
+          label: `Buy ${item.name} from ${v.name} (${q.title})`,
+          wx: v.wx, wz: v.wz,
+        }));
+      }
+    }
+  }
+  return [{ label: `${q.title}: ${obj.label}`, wx: obj.wx, wz: obj.wz }];
+}
+
 function getActiveObjectiveForNav() {
   if (isClimaxUnlocked()) return { label: "Great Conduit Stonehenge (FINALE READY!)", wx: 0, wz: 0 };
   if (state.trackedQuest) {
-    const q = QUESTS.find((x) => x.id === state.trackedQuest);
-    const obj = QUEST_OBJECTIVES.find((o) => o.questId === state.trackedQuest);
-    if (q && obj) {
-      if (state.flags[`${q.giver}_quest_ready`]) {
-        const giverNpc = NPC_PLACEMENTS.find((n) => n.id === q.giver);
-        if (giverNpc) return { label: `Return to ${giverNpc.name} (${q.title})`, wx: giverNpc.wx, wz: giverNpc.wz };
-      }
-      return { label: `${q.title}: ${obj.label}`, wx: obj.wx, wz: obj.wz };
-    }
+    const targets = getMissionTargetsForQuest(state.trackedQuest);
+    if (targets.length > 0) return targets[0];
   }
   const courier = NPC_PLACEMENTS[0];
   return state.hasLantern && state.metNpcs.length === 0
@@ -1982,17 +2004,9 @@ function updateCompasses(playerDeg, objNav) {
   const markers = [];
   if (state.activeQuests.length > 0) {
     for (const qId of state.activeQuests) {
-      const q = QUESTS.find((x) => x.id === qId);
-      const obj = QUEST_OBJECTIVES.find((o) => o.questId === qId);
-      if (!q || !obj) continue;
-      if (state.flags[`${q.giver}_quest_ready`]) {
-        const giverNpc = NPC_PLACEMENTS.find((n) => n.id === q.giver);
-        if (giverNpc) {
-          markers.push({ glyph: "★", label: `Return to ${giverNpc.name}`, wx: giverNpc.wx, wz: giverNpc.wz, cls: "solid mission", clamp: true });
-          continue;
-        }
+      for (const t of getMissionTargetsForQuest(qId)) {
+        markers.push({ glyph: "★", label: t.label, wx: t.wx, wz: t.wz, cls: "solid mission", clamp: true });
       }
-      markers.push({ glyph: "★", label: `${q.title}: ${obj.label}`, wx: obj.wx, wz: obj.wz, cls: "solid mission", clamp: true });
     }
   } else if (objNav) {
     markers.push({
@@ -2660,7 +2674,7 @@ function frame(now) {
       gbox(0.15, 0.37, 0.82, 0.09, 0.07, 0.09, [0.96, 0.84, 0.22], 0.45);  // right eye
       gbox(sway, 0.19, -1.25, 0.34, 0.18, 1.25, [0.15, 0.24, 0.13]);       // swinging tail
     } else if (c.type === "firefly") {
-      if (!useNight) continue;
+      if (!useNight && !c.alwaysOn) continue;
       const fx = c.wx + Math.sin(tSec * 0.9 + c.phase) * 2.4;
       const fz = c.wz + Math.cos(tSec * 0.7 + c.phase * 1.3) * 2.4;
       if (Math.hypot(camX - fx, camZ - fz) > 95) continue;
