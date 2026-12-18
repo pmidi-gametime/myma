@@ -43,6 +43,7 @@ const DEFAULT_SETTINGS = {
     right: "d",
     jog: "shift",
     jump: " ",
+    zoom: "z",
     interact: "e",
     lantern: "l",
     time: "t",
@@ -81,6 +82,14 @@ const testBenchGrid = document.getElementById("testBenchGrid");
 
 const headingReadout = document.getElementById("headingReadout");
 const compassTarget = document.getElementById("compassTarget");
+const pirateDial = document.getElementById("pirateDial");
+const pirateMissionNeedle = document.getElementById("pirateMissionNeedle");
+const pirateWaypointNeedle = document.getElementById("pirateWaypointNeedle");
+const compassFocusLabel = document.getElementById("compassFocusLabel");
+const compassTrack = document.getElementById("compassTrack");
+const crosshairDist = document.getElementById("crosshairDist");
+const telescopeOverlay = document.getElementById("telescopeOverlay");
+const clearWaypointBtn = document.getElementById("clearWaypointBtn");
 const regionNameEl = document.getElementById("regionName");
 const timePhasePill = document.getElementById("timePhasePill");
 const altitudeReadout = document.getElementById("altitudeReadout");
@@ -274,10 +283,16 @@ function getTerrainColor(wx, wz, hWorld, slope) {
 const VS_SRC = `
   attribute vec3 aPos; attribute vec3 aNorm; attribute vec3 aColor; attribute float aEmissive;
   uniform mat4 uProj; uniform mat4 uView;
+  uniform float uWindTime; uniform float uSwayAmp;
   varying vec3 vWorldPos; varying vec3 vNorm; varying vec3 vColor; varying float vEmissive;
   void main() {
-    vWorldPos = aPos; vNorm = aNorm; vColor = aColor; vEmissive = aEmissive;
-    gl_Position = uProj * uView * vec4(aPos, 1.0);
+    vec3 p = aPos;
+    if (uSwayAmp > 0.0) {
+      float s = sin(uWindTime * 2.1 + p.x * 0.35 + p.z * 0.28) * uSwayAmp;
+      p.x += s; p.z += s * 0.55;
+    }
+    vWorldPos = p; vNorm = aNorm; vColor = aColor; vEmissive = aEmissive;
+    gl_Position = uProj * uView * vec4(p, 1.0);
   }
 `;
 const FS_SRC = `
@@ -334,6 +349,8 @@ const loc = {
   uFirePos: gl.getUniformLocation(prog, "uFirePos"),
   uFireStrength: gl.getUniformLocation(prog, "uFireStrength"),
   uAlpha: gl.getUniformLocation(prog, "uAlpha"),
+  uWindTime: gl.getUniformLocation(prog, "uWindTime"),
+  uSwayAmp: gl.getUniformLocation(prog, "uSwayAmp"),
 };
 
 // ---------------------------------------------------------------------------
@@ -840,6 +857,77 @@ function buildWaterMesh() {
 const worldMesh = buildWorldMesh();
 const waterMesh = buildWaterMesh();
 
+function buildStarMesh() {
+  const mb = new MeshBuilder();
+  const starCols = [[1.0, 0.98, 0.92], [0.82, 0.90, 1.0], [1.0, 0.90, 0.72]];
+  for (let i = 0; i < 260; i++) {
+    const theta = hash2(i, 101) * Math.PI * 2;
+    const phi = 0.14 + hash2(i, 203) * 1.32;
+    const r = 320;
+    const x = Math.cos(theta) * Math.cos(phi) * r;
+    const y = Math.sin(phi) * r;
+    const z = Math.sin(theta) * Math.cos(phi) * r;
+    const s = 0.55 + hash2(i, 307) * 0.85;
+    const col = starCols[i % starCols.length];
+    mb.pushTri([x - s, y, z], [x, y + s, z], [x + s, y, z], col, 1.8, [0, 1, 0]);
+    mb.pushTri([x - s, y, z], [x + s, y, z], [x, y - s, z], col, 1.8, [0, 1, 0]);
+  }
+  return mb.upload();
+}
+
+function addXCard(mb, x, y, z, w, h, col, em = 0) {
+  const hw = w * 0.5;
+  for (const ang of [Math.PI * 0.25, -Math.PI * 0.25]) {
+    const dx = Math.cos(ang) * hw, dz = Math.sin(ang) * hw;
+    // Open-edged crossed diamond/foliage card so it reads see-through & airy
+    mb.pushTri([x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx * 0.65, y + h, z + dz * 0.65], col, em, [0, 1, 0]);
+    mb.pushTri([x - dx, y, z - dz], [x + dx * 0.65, y + h, z + dz * 0.65], [x - dx * 0.65, y + h, z - dz * 0.65], col, em, [0, 1, 0]);
+    mb.pushTri([x - dx * 0.55, y + h * 0.45, z - dz * 0.55], [x + dx * 0.55, y + h * 0.45, z + dz * 0.55], [x, y + h * 1.25, z], col, em, [0, 1, 0]);
+  }
+}
+
+function buildFoliageMesh() {
+  const mb = new MeshBuilder();
+  // 12 walkable X-card bush/shrub/young-tree varieties across the 5 biomes
+  const VARIETIES = [
+    { w: 1.8, h: 1.3, col: [0.22, 0.48, 0.20], em: 0 },    // 0: Oakhaven meadow shrub
+    { w: 1.3, h: 1.0, col: [0.58, 0.52, 0.18], em: 0 },    // 1: Golden gorse bush
+    { w: 1.1, h: 0.9, col: [0.76, 0.42, 0.52], em: 0 },    // 2: Wildflower bramble
+    { w: 2.2, h: 2.6, col: [0.16, 0.38, 0.22], em: 0 },    // 3: Young woodland sapling
+    { w: 2.4, h: 1.7, col: [0.12, 0.34, 0.16], em: 0 },    // 4: Canopy broad fern
+    { w: 1.7, h: 1.4, col: [0.24, 0.52, 0.28], em: 0 },    // 5: Canopy moss shrub
+    { w: 1.5, h: 2.2, col: [0.20, 0.44, 0.36], em: 0 },    // 6: Mirehollow tall bog reed
+    { w: 1.3, h: 1.1, col: [0.18, 0.78, 0.72], em: 0.45 }, // 7: Luminous swamp spore-fern
+    { w: 1.4, h: 1.1, col: [0.58, 0.48, 0.26], em: 0 },    // 8: Sunreach dry desert sage
+    { w: 1.0, h: 1.8, col: [0.26, 0.44, 0.20], em: 0 },    // 9: Desert agave / cactus cluster
+    { w: 1.6, h: 1.5, col: [0.24, 0.38, 0.34], em: 0 },    // 10: Frostspire hardy juniper
+    { w: 1.4, h: 1.2, col: [0.64, 0.74, 0.80], em: 0 },    // 11: Frost-dusted alpine scrub
+  ];
+
+  for (let i = 0; i < 340; i++) {
+    const dx = (hash2(i, 401) * 2 - 1) * 142;
+    const dz = (hash2(i, 503) * 2 - 1) * 142;
+    if (Math.hypot(dx, dz) < 28 || ringRoadDistD(dx, dz) < 4.5) continue;
+    if (Math.hypot(dx + 122, dz - 4) < 16 || Math.hypot(dx + 32, dz + 106) < 13 || Math.hypot(dx + 38, dz - 92) < 12) continue;
+    const [wx, wz] = toWorld(dx, dz);
+    const wy = getHeight(wx, wz);
+    if (wy < -0.2) continue;
+    const { wFrost, wSun, wMire, wCanopy } = getBiomeWeightsD(dx, dz);
+    let vIdx = i % 4; // Plains default (0..3)
+    if (wFrost > 0.35) vIdx = 10 + (i % 2);
+    else if (wSun > 0.35) vIdx = 8 + (i % 2);
+    else if (wMire > 0.35) vIdx = 6 + (i % 2);
+    else if (wCanopy > 0.35) vIdx = 3 + (i % 3);
+    const v = VARIETIES[vIdx];
+    const scale = 0.8 + hash2(i, 607) * 0.55;
+    addXCard(mb, wx, wy, wz, v.w * scale, v.h * scale, v.col, v.em);
+  }
+  return mb.upload();
+}
+
+const starMesh = buildStarMesh();
+const foliageMesh = buildFoliageMesh();
+
 function buildCaveMesh() {
   const mb = new MeshBuilder();
   const darkRock = [0.12, 0.13, 0.16];
@@ -889,6 +977,7 @@ function cleanSpokenText(rawText) {
 }
 
 let dialogueOpen = false;
+let ambientDialogOpen = false;
 let pauseOpen = false;
 let betaModalOpen = false;
 let activeDialogRow = null;
@@ -1054,6 +1143,7 @@ function openNpcDialogue(npc) {
     const bgRef = BACKGROUND_NPCS.find((b) => b.id === npc.id);
     if (bgRef) bgRef.yaw = Math.atan2(player.x - bgRef.wx, player.z - bgRef.wz);
     dialogueOpen = true;
+    ambientDialogOpen = true;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     activeDialogRow = null;
     activeDialogNpc = null;
@@ -1063,7 +1153,7 @@ function openNpcDialogue(npc) {
     dlgContinue.classList.add("hidden");
     const byeBtn = document.createElement("button");
     byeBtn.className = "choice-btn";
-    byeBtn.innerHTML = `<span class="keycap">1</span> Safe travels.`;
+    byeBtn.innerHTML = `<span class="keycap">Click / Any Key</span> Safe travels.`;
     byeBtn.addEventListener("click", () => closeDialogue(true));
     dlgChoices.appendChild(byeBtn);
     dialogueOverlay.classList.remove("hidden");
@@ -1209,6 +1299,7 @@ function closeDialogue(forceClose = false) {
   }
 
   dialogueOpen = false;
+  ambientDialogOpen = false;
   dialogueOverlay.classList.add("hidden");
   if (activeDialogRow?.scene_id === "SYS_001") {
     state.flags.courier_done = true;
@@ -1225,6 +1316,7 @@ function closeDialogue(forceClose = false) {
   autoSave();
 }
 dlgContinue.addEventListener("click", () => closeDialogue(false));
+dialogueOverlay.addEventListener("click", () => { if (dialogueOpen && ambientDialogOpen) closeDialogue(true); });
 
 function getNearbyTarget() {
   let best = null, bestD = 12;
@@ -1454,9 +1546,136 @@ function renderMiniMap() {
     type: "MYMA_MAP_UPDATE",
     player: { dx: px * DIORAMA_SCALE, dz: pz * DIORAMA_SCALE },
     objective: objNav ? { dx: objNav.wx * DIORAMA_SCALE, dz: objNav.wz * DIORAMA_SCALE, label: objNav.label } : null,
+    waypoint: state.waypoint ? { dx: state.waypoint.wx * DIORAMA_SCALE, dz: state.waypoint.wz * DIORAMA_SCALE } : null,
   }, "*");
 }
 if (dioramaMapFrame) dioramaMapFrame.addEventListener("load", renderMiniMap);
+if (clearWaypointBtn) {
+  clearWaypointBtn.addEventListener("click", () => {
+    state.waypoint = null;
+    autoSave();
+    renderMiniMap();
+    toast("♠ Waypoint cleared.");
+  });
+}
+window.addEventListener("message", (ev) => {
+  if (!ev.data || ev.data.type !== "MYMA_WAYPOINT_SET") return;
+  const [wx, wz] = toWorld(ev.data.dx, ev.data.dz);
+  state.waypoint = { wx, wz };
+  autoSave();
+  renderMiniMap();
+  toast("♠ Waypoint set on 3D map!");
+});
+
+const VILLAGES = [
+  { id: "oakhaven", name: "Oakhaven Village", dx: 0, dz: 84 },
+  { id: "frostspire", name: "Frostspire Keep", dx: 0, dz: -116 },
+  { id: "sunreach", name: "Sunreach Cisterns", dx: -112, dz: -14 },
+  { id: "mirehollow", name: "Mirehollow Bog", dx: 98, dz: -20 },
+  { id: "canopy", name: "Verdant Canopy", dx: 114, dz: 102 },
+].map((v) => { const [wx, wz] = toWorld(v.dx, v.dz); return { ...v, wx, wz }; });
+
+function formatDist(m) {
+  return m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`;
+}
+
+function updateCompasses(playerDeg, objNav) {
+  if (!state.discoveredVillages) state.discoveredVillages = [];
+  for (const v of VILLAGES) {
+    if (!state.discoveredVillages.includes(v.id) && Math.hypot(player.x - v.wx, player.z - v.wz) < 55) {
+      state.discoveredVillages.push(v.id);
+    }
+  }
+
+  const relAngle = (tx, tz) => {
+    const tDeg = ((Math.atan2(tx - player.x, -(tz - player.z)) * 180) / Math.PI + 360) % 360;
+    return ((tDeg - playerDeg + 540) % 360) - 180;
+  };
+
+  // Top-right spinning brass pirate compass
+  if (pirateDial) pirateDial.setAttribute("transform", `rotate(${-playerDeg.toFixed(1)} 50 50)`);
+  if (pirateMissionNeedle && objNav) {
+    pirateMissionNeedle.setAttribute("transform", `rotate(${relAngle(objNav.wx, objNav.wz).toFixed(1)} 50 50)`);
+  }
+  if (pirateWaypointNeedle) {
+    if (state.waypoint) {
+      pirateWaypointNeedle.classList.remove("hidden");
+      pirateWaypointNeedle.setAttribute("transform", `rotate(${relAngle(state.waypoint.wx, state.waypoint.wz).toFixed(1)} 50 50)`);
+    } else {
+      pirateWaypointNeedle.classList.add("hidden");
+    }
+  }
+
+  // Bottom flowing compass bar
+  if (!compassTrack) return;
+  let html = "";
+  const halfSpan = 90;
+  const CARDINALS = [
+    ["N", 0, true], ["NE", 45, false], ["E", 90, true], ["SE", 135, false],
+    ["S", 180, true], ["SW", 225, false], ["W", 270, true], ["NW", 315, false],
+  ];
+  for (const [lbl, deg, major] of CARDINALS) {
+    const diff = ((deg - playerDeg + 540) % 360) - 180;
+    if (Math.abs(diff) <= halfSpan) {
+      const pct = 50 + (diff / halfSpan) * 48;
+      html += `<span class="compass-cardinal${major ? " major" : ""}" style="left:${pct.toFixed(1)}%">${lbl}</span>`;
+    }
+  }
+
+  const markers = [];
+  if (objNav) {
+    markers.push({
+      glyph: "★", label: objNav.label, wx: objNav.wx, wz: objNav.wz,
+      cls: "solid mission", clamp: true,
+    });
+  }
+  if (state.waypoint) {
+    markers.push({
+      glyph: "♠", label: "Custom Waypoint", wx: state.waypoint.wx, wz: state.waypoint.wz,
+      cls: "solid waypoint", clamp: true,
+    });
+  }
+  const sortedVillages = VILLAGES
+    .map((v) => ({ ...v, d: Math.hypot(player.x - v.wx, player.z - v.wz) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 2);
+  for (const v of sortedVillages) {
+    const known = state.discoveredVillages.includes(v.id);
+    markers.push({
+      glyph: "⌂", label: v.name, wx: v.wx, wz: v.wz,
+      cls: `${known ? "solid" : "hollow"} village`, clamp: false,
+    });
+  }
+  for (const npc of NPC_PLACEMENTS) {
+    if (state.deadNpcs.includes(npc.id)) continue;
+    const d = Math.hypot(player.x - npc.wx, player.z - npc.wz);
+    if (d > 150) continue;
+    const met = state.metNpcs.includes(npc.id);
+    markers.push({
+      glyph: met ? "●" : "!", label: npc.name, wx: npc.wx, wz: npc.wz,
+      cls: `${met ? "solid" : "hollow"} npc`, clamp: false,
+    });
+  }
+
+  let focusBest = null, focusAbs = 14;
+  for (const m of markers) {
+    const diff = relAngle(m.wx, m.wz);
+    const dist = Math.hypot(player.x - m.wx, player.z - m.wz);
+    if (!m.clamp && Math.abs(diff) > halfSpan) continue;
+    const clampedDiff = Math.max(-halfSpan, Math.min(halfSpan, diff));
+    const norm = clampedDiff / halfSpan;
+    const pct = 50 + norm * 48;
+    const scale = 1.22 - 0.40 * Math.min(1, Math.abs(norm));
+    if (Math.abs(diff) < focusAbs) {
+      focusAbs = Math.abs(diff);
+      focusBest = `${m.label} • ${formatDist(dist)}`;
+    }
+    html += `<div class="compass-icon ${m.cls}" style="left:${pct.toFixed(1)}%;transform:translate(-50%,-50%) scale(${scale.toFixed(2)})">` +
+      `<span class="compass-glyph">${m.glyph}</span><span class="compass-dist">${formatDist(dist)}</span></div>`;
+  }
+  compassTrack.innerHTML = html;
+  if (compassFocusLabel) compassFocusLabel.textContent = focusBest || "";
+}
 
 function renderMissionsTab() {
   missionsSummary.textContent = `Completed: ${state.completedQuests.length} / 5 needed for Finale • Active: ${state.activeQuests.length}`;
@@ -1512,7 +1731,7 @@ function renderPackTab() {
 
 const KEY_LABELS = [
   ["forward", "Move Forward"], ["back", "Move Backward"], ["left", "Strafe Left"], ["right", "Strafe Right"],
-  ["jog", "Jog"], ["jump", "Jump"], ["interact", "Interact / Talk"], ["lantern", "Toggle Lantern"], ["time", "Toggle Day / Night"], ["menu", "Pause / Map / Settings"],
+  ["jog", "Jog"], ["jump", "Jump"], ["zoom", "Telescope Zoom"], ["interact", "Interact / Talk"], ["lantern", "Toggle Lantern"], ["time", "Toggle Day / Night"], ["menu", "Pause / Map / Settings"],
 ];
 let listeningAction = null;
 function formatKey(k) { return k === " " ? "Space" : k === "escape" ? "Esc" : k === "shift" ? "Shift" : k.toUpperCase(); }
@@ -1528,6 +1747,7 @@ function syncSettingsUI() {
   hudKeyMenu.textContent = formatKey(settings.keys.menu);
   controlsLegend.innerHTML = `<span><span class="keycap">${formatKey(settings.keys.forward)}${formatKey(settings.keys.left)}${formatKey(settings.keys.back)}${formatKey(settings.keys.right)}</span> Move</span>
     <span><span class="keycap">${formatKey(settings.keys.jump)}</span> Jump</span>
+    <span><span class="keycap">${formatKey(settings.keys.zoom)}</span> Zoom</span>
     <span><span class="keycap">Right-Click / ${formatKey(settings.keys.interact)}</span> Interact</span>
     <span><span class="keycap">${formatKey(settings.keys.jog)}</span> Jog</span>`;
   keybindList.innerHTML = "";
@@ -1629,9 +1849,21 @@ window.addEventListener("keydown", (e) => {
 
   if (betaModalOpen) { if (k === "escape") closeBetaModal(); return; }
   if (dialogueOpen) {
+    if (ambientDialogOpen) { closeDialogue(true); return; }
     if (k === "escape") { if (activeDialogRow?.scene_id !== "SYS_001") closeDialogue(true); }
     else if ((k === " " || k === "enter") && !dlgContinue.classList.contains("hidden")) closeDialogue(false);
     else if (/^[1-5]$/.test(k)) { const b = dlgChoices.querySelectorAll(".choice-btn")[parseInt(k, 10) - 1]; if (b) b.click(); }
+    return;
+  }
+  if (pauseOpen && !document.getElementById("pane-map").classList.contains("hidden") && /^[1-7]$/.test(k)) {
+    const ft = FAST_TRAVEL[parseInt(k, 10) - 1];
+    if (ft) {
+      const [wx, wz] = toWorld(ft.dx, ft.dz);
+      state.waypoint = { wx, wz };
+      autoSave();
+      renderMiniMap();
+      toast(`♠ Waypoint set: ${ft.label}`);
+    }
     return;
   }
   if (!startOverlay.classList.contains("hidden")) {
@@ -1660,6 +1892,15 @@ window.addEventListener("keydown", (e) => {
   }
 });
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+let telescopeFov = 24;
+let currentFov = settings.fov;
+window.addEventListener("wheel", (e) => {
+  if (!startOverlay.classList.contains("hidden") || dialogueOpen || pauseOpen || betaModalOpen || player.inCave) return;
+  if (keys[settings.keys.zoom]) {
+    telescopeFov = Math.max(10, Math.min(48, telescopeFov + (e.deltaY > 0 ? 3 : -3)));
+  }
+}, { passive: true });
 
 syncSettingsUI();
 
@@ -1846,6 +2087,7 @@ function frame(now) {
     const objNav = getActiveObjectiveForNav();
     const objDist = Math.round(Math.hypot(player.x - objNav.wx, player.z - objNav.wz));
     compassTarget.textContent = `${objNav.label} (${objDist}m)`;
+    updateCompasses(deg, objNav);
   }
 
   // Render 3D (live orbiting Shattered Ring camera when on Title Screen)
@@ -1855,6 +2097,10 @@ function frame(now) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 
+  const zoomActive = !onTitle && !dialogueOpen && !pauseOpen && !betaModalOpen && keys[settings.keys.zoom];
+  if (telescopeOverlay) telescopeOverlay.classList.toggle("hidden", !zoomActive);
+  currentFov += ((zoomActive ? telescopeFov : settings.fov) - currentFov) * Math.min(1, dt * 14);
+
   const titleAngle = now * 0.00011;
   const camX = onTitle ? Math.sin(titleAngle) * 215 : player.x;
   const camY = onTitle ? 92 : player.y + (settings.headBob && player.onGround ? Math.sin(player.bob) * 0.11 : 0);
@@ -1862,9 +2108,25 @@ function frame(now) {
   const camYaw = onTitle ? titleAngle : player.yaw;
   const camPitch = onTitle ? -0.36 : player.pitch;
 
-  const proj = mat4Perspective(((onTitle ? 58 : settings.fov) * Math.PI) / 180, canvas.width / canvas.height, 0.3, onTitle ? 900 : 420);
+  // Crosshair m/km distance raymarch
+  if (crosshairDist && !onTitle) {
+    const dx = -Math.sin(camYaw) * Math.cos(camPitch);
+    const dy = Math.sin(camPitch);
+    const dz = -Math.cos(camYaw) * Math.cos(camPitch);
+    let hit = null;
+    for (let d = 4; d <= 650; d += d < 80 ? 2.5 : 8) {
+      const rx = camX + dx * d, ry = camY + dy * d, rz = camZ + dz * d;
+      if (Math.abs(rx) > HALF || Math.abs(rz) > HALF) break;
+      if (ry <= getHeight(rx, rz)) { hit = d; break; }
+    }
+    crosshairDist.textContent = hit ? formatDist(hit) : "—";
+  }
+
+  const proj = mat4Perspective(((onTitle ? 58 : currentFov) * Math.PI) / 180, canvas.width / canvas.height, 0.3, onTitle ? 900 : 420);
   const view = mat4View(camX, camY, camZ, camYaw, camPitch);
   gl.uniformMatrix4fv(loc.uProj, false, proj);
+  gl.uniform1f(loc.uWindTime, now * 0.001);
+  gl.uniform1f(loc.uSwayAmp, 0.0);
   gl.uniformMatrix4fv(loc.uView, false, view);
   gl.uniform3f(loc.uCamPos, camX, camY, camZ);
 
@@ -1893,8 +2155,28 @@ function frame(now) {
   gl.uniform3f(loc.uFirePos, cartX, cartY + 2.4, cartZ);
   gl.uniform1f(loc.uFireStrength, 4.2 * flicker);
 
+  // Night Sky Stars (drawn behind world with zero fog)
+  if (useNight) {
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    gl.uniformMatrix4fv(loc.uView, false, mat4View(0, 0, 0, camYaw, camPitch));
+    gl.uniform1f(loc.uFogDensity, 0.0);
+    drawBuffers(starMesh);
+    gl.uniform1f(loc.uFogDensity, 0.0055);
+    gl.uniformMatrix4fv(loc.uView, false, view);
+    gl.enable(gl.CULL_FACE);
+    gl.depthMask(true);
+  }
+
   gl.disable(gl.BLEND); gl.uniform1f(loc.uAlpha, 1.0);
   drawBuffers(worldMesh);
+
+  // 12 Varieties of Walkable Wind-Swaying X-Card Bushes & Shrubs
+  gl.disable(gl.CULL_FACE);
+  gl.uniform1f(loc.uSwayAmp, 0.16);
+  drawBuffers(foliageMesh);
+  gl.uniform1f(loc.uSwayAmp, 0.0);
+  gl.enable(gl.CULL_FACE);
 
   // Update & Render Wandering Main NPCs, 3D Quest Characters + Beacons, and Background Villagers
   const dyn = new MeshBuilder();

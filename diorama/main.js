@@ -715,6 +715,10 @@ let waterOffset = 0.0;
 
 let livePlayer = null;
 let liveObjective = null;
+let liveWaypoint = null;
+let lastProj = null;
+let lastView = null;
+
 const mymaPinEl = document.createElement("div");
 mymaPinEl.className = "map-pin myma-pin";
 mymaPinEl.style.display = "none";
@@ -726,12 +730,76 @@ objPinEl.className = "map-pin obj-pin";
 objPinEl.style.display = "none";
 labelLayer.appendChild(objPinEl);
 
+const wpPinEl = document.createElement("div");
+wpPinEl.className = "map-pin wp-pin";
+wpPinEl.style.display = "none";
+wpPinEl.textContent = "♠ WAYPOINT";
+labelLayer.appendChild(wpPinEl);
+
 window.addEventListener("message", (ev) => {
   if (!ev.data || ev.data.type !== "MYMA_MAP_UPDATE") return;
   livePlayer = ev.data.player || null;
   liveObjective = ev.data.objective || null;
+  liveWaypoint = ev.data.waypoint || null;
   if (liveObjective) {
     objPinEl.textContent = `★ ${liveObjective.label}`;
+  }
+});
+
+function mulMat4(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+  }
+  return out;
+}
+
+function invertMat4(m) {
+  const inv = new Float32Array(16);
+  inv[0] = m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+  inv[4] = -m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+  inv[8] = m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+  inv[12] = -m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+  inv[1] = -m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+  inv[5] = m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+  inv[9] = -m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+  inv[13] = m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+  inv[2] = m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+  inv[6] = -m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+  inv[10] = m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+  inv[14] = -m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+  inv[3] = -m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+  inv[7] = m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+  inv[11] = -m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+  inv[15] = m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+  const det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+  if (!det) return null;
+  for (let i = 0; i < 16; i++) inv[i] /= det;
+  return inv;
+}
+
+canvas.addEventListener("dblclick", (e) => {
+  if (!lastProj || !lastView) return;
+  const invPV = invertMat4(mulMat4(lastProj, lastView));
+  if (!invPV) return;
+  const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+  const ndcY = 1 - (e.clientY / window.innerHeight) * 2;
+  const pN = mulMat4Vec4(invPV, [ndcX, ndcY, -1, 1]);
+  const pF = mulMat4Vec4(invPV, [ndcX, ndcY, 1, 1]);
+  const n = [pN[0]/pN[3], pN[1]/pN[3], pN[2]/pN[3]];
+  const f = [pF[0]/pF[3], pF[1]/pF[3], pF[2]/pF[3]];
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120;
+    const rx = n[0] + (f[0] - n[0]) * t;
+    const ry = n[1] + (f[1] - n[1]) * t;
+    const rz = n[2] + (f[2] - n[2]) * t;
+    if (Math.abs(rx) <= HALF && Math.abs(rz) <= HALF && ry <= getHeight(rx, rz) * elevScale) {
+      liveWaypoint = { dx: rx, dz: rz };
+      window.parent.postMessage({ type: "MYMA_WAYPOINT_SET", dx: rx, dz: rz }, "*");
+      return;
+    }
   }
 });
 
@@ -899,6 +967,8 @@ function frame(now) {
 
   const proj = mat4Perspective((50 * Math.PI) / 180, canvas.width / canvas.height, 1.0, 900);
   const view = mat4LookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
+  lastProj = proj;
+  lastView = view;
   gl.uniformMatrix4fv(loc.uProj, false, proj);
   gl.uniformMatrix4fv(loc.uView, false, view);
   gl.uniform1f(loc.uElevScale, elevScale);
@@ -964,6 +1034,8 @@ function frame(now) {
     else mymaPinEl.style.display = "none";
     if (liveObjective) projectDynPin(objPinEl, liveObjective.dx, liveObjective.dz, 11);
     else objPinEl.style.display = "none";
+    if (liveWaypoint) projectDynPin(wpPinEl, liveWaypoint.dx, liveWaypoint.dz, 9);
+    else wpPinEl.style.display = "none";
   }
 
   requestAnimationFrame(frame);
