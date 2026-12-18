@@ -1,5 +1,5 @@
 // MYMA — Walkable Full-Scale Playable Story Beta (Pure WebGL + Full Quest/Dialogue/Vendor/Finale Loop)
-import { createDefaultState, loadSlot, saveSlot, migrateSave } from "./state.js";
+import { createDefaultState, loadSlot, saveSlot, eraseSlot, migrateSave } from "./state.js";
 import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection } from "./dialogueEngine.js";
 
 const canvas = document.getElementById("glCanvas");
@@ -21,7 +21,13 @@ let state = createDefaultState(1);
 let isTestBenchMode = false;
 
 function autoSave() {
-  if (!isTestBenchMode) saveSlot(state.saveSlot || 1, state);
+  if (isTestBenchMode) return;
+  state.player.x = player.x;
+  state.player.y = player.z;
+  state.player.yaw = player.yaw;
+  state.player.inCave = player.inCave;
+  state.timeOfDay.phase = player.isNight ? "NIGHT" : "DAY";
+  saveSlot(state.saveSlot || 1, state);
 }
 
 // Settings & Rebindable Controls (persisted)
@@ -60,9 +66,13 @@ function saveSettings() {
 
 // UI Refs
 const npcLabelLayer = document.getElementById("npcLabelLayer");
+const fadeOverlay = document.getElementById("fadeOverlay");
+const caveHint = document.getElementById("caveHint");
+const caveHintKeys = document.getElementById("caveHintKeys");
 const startOverlay = document.getElementById("startOverlay");
-const enterWorldBtn = document.getElementById("enterWorldBtn");
-const continueRunBtn = document.getElementById("continueRunBtn");
+const saveSlotsContainer = document.getElementById("saveSlotsContainer");
+const titleSettingsBtn = document.getElementById("titleSettingsBtn");
+const hudEl = document.getElementById("hud");
 const openTestBenchBtn = document.getElementById("openTestBenchBtn");
 const testBenchModal = document.getElementById("testBenchModal");
 const closeTestBenchBtn = document.getElementById("closeTestBenchBtn");
@@ -626,6 +636,22 @@ function buildWaterMesh() {
 const worldMesh = buildWorldMesh();
 const waterMesh = buildWaterMesh();
 
+function buildCaveMesh() {
+  const mb = new MeshBuilder();
+  const darkRock = [0.12, 0.13, 0.16];
+  const floorRock = [0.14, 0.14, 0.17];
+  // Enclosed 36m rock tunnel: x in [-3, 3], y in [0, 5], z in [-35, 3]
+  mb.addBox(0, -0.3, -16, 6.6, 0.6, 39, floorRock); // floor
+  mb.addBox(0, 5.2, -16, 6.6, 0.6, 39, darkRock);   // ceiling
+  mb.addBox(-3.3, 2.5, -16, 0.6, 5.4, 39, darkRock); // west wall
+  mb.addBox(3.3, 2.5, -16, 0.6, 5.4, 39, darkRock);  // east wall
+  mb.addBox(0, 2.5, 3.3, 6.6, 5.4, 0.6, darkRock);   // back wall behind player
+  // Dull glowing exit portal at far end (z = -34)
+  mb.addBox(0, 2.2, -34.2, 2.4, 3.2, 0.4, [0.92, 0.62, 0.28], 0.45);
+  return mb.upload();
+}
+const caveMesh = buildCaveMesh();
+
 const npcTagEls = NPC_PLACEMENTS.map((npc) => {
   const el = document.createElement("div");
   el.className = "npc-tag";
@@ -638,8 +664,10 @@ const npcTagEls = NPC_PLACEMENTS.map((npc) => {
 // ---------------------------------------------------------------------------
 // Player State, Dialogue, Beta Modals, Vendors & Test Bench
 // ---------------------------------------------------------------------------
-const [startX, startZ] = toWorld(0, 116);
-const player = { x: startX, z: startZ, y: getHeight(startX, startZ) + 2.4, yaw: 0, pitch: -0.04, bob: 0, isNight: true };
+const [startX, startZ] = toWorld(0, 117);
+const player = { x: 0, z: 0, y: 2.3, yaw: 0, pitch: -0.02, bob: 0, isNight: true, inCave: true };
+let caveExiting = false;
+let caveMoved = false;
 
 const WAYSTONE_WORLD = (() => {
   const [wx, wz] = toWorld(6, 98);
@@ -958,9 +986,14 @@ function closeDialogue(forceClose = false) {
 
   dialogueOpen = false;
   dialogueOverlay.classList.add("hidden");
-  if (activeDialogRow?.scene_id === "SYS_001" && player.isNight) {
-    toggleDayNight();
-    toast("Golden dawn breaks over Oakhaven Valley.");
+  if (activeDialogRow?.scene_id === "SYS_001") {
+    state.flags.courier_done = true;
+    state.hasLantern = true;
+    state.lanternLit = true;
+    lanternBtn.classList.remove("hidden");
+    lanternStateEl.textContent = "ON";
+    if (player.isNight) toggleDayNight();
+    toast("Golden dawn breaks over Oakhaven Valley — the Shattered Ring is yours to explore.");
   }
   activeDialogRow = null;
   activeDialogNpc = null;
@@ -989,17 +1022,95 @@ function getNearbyTarget() {
   return best;
 }
 
-// Title Screen: Continue Saved Run & Test Bench
-const saved1 = loadSlot(1);
-if (saved1 && (saved1.metNpcs?.length > 0 || saved1.completedQuests?.length > 0)) {
-  continueRunBtn.classList.remove("hidden");
-  continueRunBtn.addEventListener("click", () => {
-    isTestBenchMode = false;
-    state = migrateSave(saved1, 1);
-    startOverlay.classList.add("hidden");
-    toast(`Resumed Run (${state.completedQuests.length} Quests, ${state.player.silver} Silver)`);
-  });
+// Title Screen: 3 Live Save Slots, Title Settings & Test Bench
+function renderTitleSlots() {
+  saveSlotsContainer.innerHTML = "";
+  for (let slot = 1; slot <= 3; slot++) {
+    const data = loadSlot(slot);
+    const card = document.createElement("div");
+    card.className = "slot-card" + (data ? " occupied" : "");
+    if (!data) {
+      card.innerHTML = `
+        <div>
+          <div class="slot-title">Save Slot ${slot} &mdash; [Empty]</div>
+          <div class="slot-sub">Awaken in the cave &bull; Full 3D Shattered Ring playthrough</div>
+        </div>
+        <div class="slot-actions">
+          <button class="start-btn start-slot-btn" style="padding:8px 16px;font-size:13px;">Start New Game &#9656;</button>
+        </div>
+      `;
+      card.querySelector(".start-slot-btn").addEventListener("click", () => startNewSlot(slot));
+    } else {
+      const doneCount = (data.completedQuests || []).length;
+      const silver = data.player?.silver || 0;
+      const phase = data.timeOfDay?.phase || "NIGHT";
+      card.innerHTML = `
+        <div>
+          <div class="slot-title">Save Slot ${slot} &mdash; ${doneCount}/5 Quests</div>
+          <div class="slot-sub">${silver} Silver &bull; ${phase} &bull; ${(data.metNpcs || []).length}/15 Contacts</div>
+        </div>
+        <div class="slot-actions">
+          <button class="hud-btn cont-slot-btn">Continue &#9656;</button>
+          <button class="hud-btn erase-slot-btn">Erase</button>
+        </div>
+      `;
+      card.querySelector(".cont-slot-btn").addEventListener("click", () => continueSavedSlot(slot, data));
+      card.querySelector(".erase-slot-btn").addEventListener("click", () => {
+        if (confirm(`Erase Save Slot ${slot}?`)) { eraseSlot(slot); renderTitleSlots(); }
+      });
+    }
+    saveSlotsContainer.appendChild(card);
+  }
 }
+
+function enterCaveIntro() {
+  player.inCave = true;
+  player.x = 0; player.z = 0; player.y = 2.3; player.yaw = 0; player.pitch = -0.02;
+  player.isNight = true;
+  caveExiting = false;
+  caveMoved = false;
+  hudEl.classList.add("hidden");
+  caveHint.classList.remove("hidden", "faded");
+  caveHintKeys.innerHTML = `Use <span class="keycap">${formatKey(settings.keys.forward)} ${formatKey(settings.keys.left)} ${formatKey(settings.keys.back)} ${formatKey(settings.keys.right)}</span> to Walk &bull; <span class="keycap">Mouse / Arrows</span> to Look &mdash; Move toward the faint light ahead`;
+}
+
+function startNewSlot(slot) {
+  isTestBenchMode = false;
+  state = createDefaultState(slot);
+  state.hasLantern = false;
+  state.lanternLit = false;
+  startOverlay.classList.add("hidden");
+  enterCaveIntro();
+  autoSave();
+  if (canvas.requestPointerLock) { try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {} }
+}
+
+function continueSavedSlot(slot, data) {
+  isTestBenchMode = false;
+  state = migrateSave(data, slot);
+  startOverlay.classList.add("hidden");
+  if (state.player.inCave) {
+    enterCaveIntro();
+  } else {
+    player.inCave = false;
+    player.x = typeof state.player.x === "number" && Math.abs(state.player.x) > 1 ? state.player.x : startX;
+    player.z = typeof state.player.y === "number" && Math.abs(state.player.y) > 1 ? state.player.y : startZ;
+    player.y = getHeight(player.x, player.z) + 2.4;
+    player.yaw = state.player.yaw || 0;
+    player.isNight = (state.timeOfDay?.phase || "DAY") === "NIGHT";
+    timeStateEl.textContent = player.isNight ? "NIGHT" : "DAY";
+    timePhasePill.textContent = player.isNight ? "🌙 NIGHT" : "☀️ DAY";
+    lanternBtn.classList.toggle("hidden", !state.hasLantern);
+    lanternStateEl.textContent = state.lanternLit ? "ON" : "OFF";
+    hudEl.classList.remove("hidden");
+    caveHint.classList.add("hidden");
+    toast(`Resumed Slot ${slot} (${state.completedQuests.length}/5 Quests, ${state.player.silver} Silver)`);
+  }
+  if (canvas.requestPointerLock) { try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {} }
+}
+
+renderTitleSlots();
+titleSettingsBtn.addEventListener("click", () => openPauseMenu("settings"));
 
 function buildTestBench() {
   testBenchGrid.innerHTML = "";
@@ -1009,6 +1120,10 @@ function buildTestBench() {
     btn.innerHTML = `<div class="test-item-title">${title}</div><div class="test-item-sub">${sub}</div>`;
     btn.addEventListener("click", () => {
       isTestBenchMode = true;
+      player.inCave = false;
+      caveHint.classList.add("hidden");
+      hudEl.classList.remove("hidden");
+      lanternBtn.classList.remove("hidden");
       testBenchModal.classList.add("hidden");
       startOverlay.classList.add("hidden");
       onLaunch();
@@ -1218,9 +1333,19 @@ function openPauseMenu(tab = "map") {
   pauseOverlay.classList.remove("hidden");
   switchPauseTab(tab);
 }
-function closePauseMenu() { pauseOpen = false; listeningAction = null; pauseOverlay.classList.add("hidden"); }
+function closePauseMenu() {
+  pauseOpen = false;
+  listeningAction = null;
+  pauseOverlay.classList.add("hidden");
+  if (!startOverlay.classList.contains("hidden")) renderTitleSlots();
+}
 function switchPauseTab(tab) {
-  pauseTabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  const onTitle = !startOverlay.classList.contains("hidden");
+  pauseTabBtns.forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+    if (onTitle) b.classList.toggle("hidden", b.dataset.tab !== "settings");
+    else b.classList.remove("hidden");
+  });
   for (const t of ["map", "missions", "contacts", "pack", "settings"]) {
     document.getElementById(`pane-${t}`).classList.toggle("hidden", t !== tab);
   }
@@ -1237,13 +1362,6 @@ menuBtn.addEventListener("click", () => (pauseOpen ? closePauseMenu() : openPaus
 // Controls & Mouse Look
 const keys = {};
 let dragging = false, lastMouseX = 0, lastMouseY = 0;
-
-enterWorldBtn.addEventListener("click", () => {
-  isTestBenchMode = false;
-  state = createDefaultState(1);
-  startOverlay.classList.add("hidden");
-  if (canvas.requestPointerLock) { try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {} }
-});
 
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("mousedown", (e) => {
@@ -1291,12 +1409,15 @@ window.addEventListener("keydown", (e) => {
 
   if (betaModalOpen) { if (k === "escape") closeBetaModal(); return; }
   if (dialogueOpen) {
-    if (k === "escape") closeDialogue(true);
+    if (k === "escape") { if (activeDialogRow?.scene_id !== "SYS_001") closeDialogue(true); }
     else if ((k === " " || k === "enter") && !dlgContinue.classList.contains("hidden")) closeDialogue(false);
     else if (/^[1-5]$/.test(k)) { const b = dlgChoices.querySelectorAll(".choice-btn")[parseInt(k, 10) - 1]; if (b) b.click(); }
     return;
   }
-  if (!startOverlay.classList.contains("hidden")) return;
+  if (!startOverlay.classList.contains("hidden")) {
+    if (k === "escape" && pauseOpen) closePauseMenu();
+    return;
+  }
 
   if (k === settings.keys.menu || k === "escape") { pauseOpen ? closePauseMenu() : openPauseMenu("map"); return; }
   if (k === "m" && !pauseOpen) { openPauseMenu("map"); return; }
@@ -1364,7 +1485,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - prevTime) / 1000);
   prevTime = now;
 
-  if (!dialogueOpen && !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden")) {
+  if (!dialogueOpen && !pauseOpen && !betaModalOpen && !caveExiting && startOverlay.classList.contains("hidden")) {
     const ySign = settings.invertY ? -1 : 1;
     if (keys["arrowleft"]) player.yaw += 1.9 * dt;
     if (keys["arrowright"]) player.yaw -= 1.9 * dt;
@@ -1379,13 +1500,79 @@ function frame(now) {
 
     if (fwd !== 0 || strafe !== 0) {
       const len = Math.hypot(fwd, strafe); fwd /= len; strafe /= len;
-      const speed = keys[settings.keys.jog] ? 24.0 : 13.5;
+      const speed = player.inCave ? 7.5 : (keys[settings.keys.jog] ? 24.0 : 13.5);
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
-      const nx = Math.max(-HALF + 16, Math.min(HALF - 16, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
-      const nz = Math.max(-HALF + 16, Math.min(HALF - 16, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
-      if (getHeight(nx, nz) - getHeight(player.x, player.z) < 3.0) { player.x = nx; player.z = nz; }
+      if (player.inCave) {
+        player.x = Math.max(-2.1, Math.min(2.1, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
+        player.z = Math.max(-33.5, Math.min(2.0, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
+        if (!caveMoved && Math.hypot(player.x, player.z) > 1.5) {
+          caveMoved = true;
+          caveHint.classList.add("faded");
+        }
+      } else {
+        const nx = Math.max(-HALF + 16, Math.min(HALF - 16, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
+        const nz = Math.max(-HALF + 16, Math.min(HALF - 16, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
+        if (getHeight(nx, nz) - getHeight(player.x, player.z) < 3.0) { player.x = nx; player.z = nz; }
+      }
       if (settings.headBob) player.bob += dt * (keys[settings.keys.jog] ? 13 : 9);
     }
+  }
+
+  // Cave Exit -> Teleport to Burning Pact Cart at Night
+  if (player.inCave && !caveExiting && player.z < -29.5) {
+    caveExiting = true;
+    fadeOverlay.classList.add("active");
+    setTimeout(() => {
+      player.inCave = false;
+      player.x = startX; player.z = startZ;
+      player.y = getHeight(startX, startZ) + 2.4;
+      player.yaw = 0.22; player.pitch = -0.04;
+      player.isNight = true;
+      timeStateEl.textContent = "NIGHT";
+      timePhasePill.textContent = "🌙 NIGHT";
+      caveHint.classList.add("hidden");
+      hudEl.classList.remove("hidden");
+      autoSave();
+      fadeOverlay.classList.remove("active");
+      caveExiting = false;
+    }, 480);
+  }
+
+  // Unavoidable Dying Pact Courier Trigger (SYS_001) before player can roam
+  if (!player.inCave && !caveExiting && !state.flags.courier_done && !isTestBenchMode && !dialogueOpen && startOverlay.classList.contains("hidden")) {
+    const courier = NPC_PLACEMENTS[0];
+    const dCourier = Math.hypot(player.x - courier.wx, player.z - courier.wz);
+    const dStart = Math.hypot(player.x - startX, player.z - startZ);
+    if (dCourier < 11.5 || dStart > 22) {
+      openNpcDialogue(courier);
+    }
+  }
+
+  if (player.inCave) {
+    player.y = 2.3 + (settings.headBob ? Math.sin(player.bob) * 0.08 : 0);
+    gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    const proj = mat4Perspective((settings.fov * Math.PI) / 180, canvas.width / canvas.height, 0.2, 80);
+    const view = mat4View(player.x, player.y, player.z, player.yaw, player.pitch);
+    gl.uniformMatrix4fv(loc.uProj, false, proj);
+    gl.uniformMatrix4fv(loc.uView, false, view);
+    gl.uniform3f(loc.uCamPos, player.x, player.y, player.z);
+    gl.uniform3f(loc.uSunDir, 0, 1, 0);
+    gl.uniform3f(loc.uSunColor, 0.0, 0.0, 0.0);
+    gl.uniform3f(loc.uAmbientSky, 0.015, 0.018, 0.025);
+    gl.uniform3f(loc.uAmbientGround, 0.01, 0.01, 0.015);
+    gl.uniform3f(loc.uFogColor, 0.0, 0.0, 0.0);
+    gl.uniform1f(loc.uFogDensity, 0.045);
+    gl.uniform3f(loc.uLanternPos, 0, 0, 0);
+    gl.uniform1f(loc.uLanternStrength, 0.0);
+    const caveFlicker = 1 + Math.sin(now * 0.011) * 0.08;
+    gl.uniform3f(loc.uFirePos, 0, 2.2, -33.5);
+    gl.uniform1f(loc.uFireStrength, 2.2 * caveFlicker);
+    gl.disable(gl.BLEND); gl.uniform1f(loc.uAlpha, 1.0);
+    drawBuffers(caveMesh);
+    requestAnimationFrame(frame);
+    return;
   }
 
   const groundY = getHeight(player.x, player.z);

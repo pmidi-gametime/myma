@@ -3,28 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MYMA — 3D Playable Beta</title>
+  <title>MYMA — 3D Open-World Narrative RPG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <canvas id="glCanvas"></canvas>
   <div id="npcLabelLayer" class="npc-label-layer"></div>
+  <div id="fadeOverlay" class="fade-overlay"></div>
 
-  <!-- Start Overlay -->
+  <!-- Cave Intro Movement Hint (fades out once player starts walking) -->
+  <div id="caveHint" class="cave-hint hidden">
+    <div class="cave-hint-title">AWAKEN IN THE DARK</div>
+    <div id="caveHintKeys">Use <span class="keycap">W A S D</span> to Walk &bull; <span class="keycap">Mouse / Arrows</span> to Look &mdash; Move toward the faint light ahead</div>
+  </div>
+
+  <!-- Title Screen with Myma Portrait, 3 Save Slots & Settings -->
   <div id="startOverlay" class="start-overlay">
-    <div class="start-card">
-      <div class="eyebrow">PACT OF THE FIVE HEARTHS &bull; PLAYABLE STORY BETA</div>
-      <h1>MYMA 3D</h1>
-      <p>Full-scale walkable Shattered Ring with all 15 quests, 188 scripted dialogues, 5 vendors, item-gated paths, and Great Conduit Beta Finale.</p>
-      <div class="start-actions">
-        <button id="enterWorldBtn" class="start-btn">Enter Shattered Ring (Full Run) &blacktriangleright;</button>
-        <button id="continueRunBtn" class="hud-btn hidden">Continue Saved Run &blacktriangleright;</button>
+    <div class="title-backdrop"></div>
+    <div class="start-card title-card">
+      <div class="title-hero">
+        <div class="myma-portrait-frame">
+          <img src="assets/myma_portrait.jpg" alt="Myma — The Wayfinder" />
+        </div>
+        <div class="title-hero-text">
+          <div class="eyebrow">PACT OF THE FIVE HEARTHS &bull; 3D PLAYABLE BETA</div>
+          <h1>MYMA</h1>
+          <p>You are <strong>Myma</strong>, a Wayfinder navigating five fractured biomes of scarcity, betrayal, and consequence.</p>
+        </div>
+      </div>
+
+      <div id="saveSlotsContainer" class="save-slots"></div>
+
+      <div class="title-footer">
+        <button id="titleSettingsBtn" class="hud-btn">&#9881; Settings &amp; Controls</button>
         <button id="openTestBenchBtn" class="hud-btn test-btn">&#129514; Quest &amp; Dialog Test Bench</button>
       </div>
-      <div class="start-hint">WASD Move &bull; Mouse Look &bull; Right-Click / E Interact &bull; Shift Jog &bull; L Lantern &bull; T Day/Night &bull; Esc Menu</div>
     </div>
   </div>
 
@@ -41,7 +57,7 @@
   </div>
 
   <!-- In-World HUD -->
-  <div id="hud" class="hud">
+  <div id="hud" class="hud hidden">
     <div class="hud-top-left">
       <div class="panel compass-panel">
         <div class="compass-header">
@@ -68,9 +84,9 @@
     <div id="interactPrompt" class="interact-prompt hidden">[E / Right-Click] Interact</div>
 
     <div class="hud-bottom-left">
-      <button id="lanternBtn" class="panel pill-btn"><span class="keycap" id="hudKeyLantern">L</span> Lantern: <strong id="lanternState">ON</strong></button>
+      <button id="lanternBtn" class="panel pill-btn hidden"><span class="keycap" id="hudKeyLantern">L</span> Lantern: <strong id="lanternState">OFF</strong></button>
       <button id="timeBtn" class="panel pill-btn"><span class="keycap" id="hudKeyTime">T</span> <strong id="timeState">NIGHT</strong></button>
-      <button id="menuBtn" class="panel pill-btn"><span class="keycap" id="hudKeyMenu">Esc</span> Menu / Map / Missions</button>
+      <button id="menuBtn" class="panel pill-btn"><span class="keycap" id="hudKeyMenu">Esc</span> Menu / Map / Settings</button>
     </div>
 
     <div class="hud-bottom-right">
@@ -113,7 +129,7 @@
           <button class="pause-tab-btn" data-tab="pack">&#127890; Pack [I]</button>
           <button class="pause-tab-btn" data-tab="settings">&#9881; Settings</button>
         </div>
-        <button id="pauseCloseBtn" class="hud-btn">&times; Resume [Esc]</button>
+        <button id="pauseCloseBtn" class="hud-btn">&times; Close [Esc]</button>
       </div>
 
       <!-- Tab 1: Map & Fast Travel -->
@@ -121,7 +137,7 @@
         <canvas id="miniMapCanvas" width="430" height="430"></canvas>
         <div class="map-sidebar">
           <div class="side-title">FAST TRAVEL</div>
-          <p class="side-note">Gold = NPCs &bull; Cyan Diamond = Tracked Objective / Finale.</p>
+          <p class="side-note">Gold = NPCs &bull; Cyan Square = Tracked Objective / Finale.</p>
           <div id="fastTravelList" class="ft-list"></div>
         </div>
       </div>
@@ -176,6 +192,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=3"></script>
+  <script type="module" src="src/main.js?v=4"></script>
 </body>
 </html>

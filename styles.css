@@ -182,6 +182,57 @@ html, body {
   color: #f4d68c; background: #0d131c; border: 1.5px solid #8c7448;
   border-radius: 4px; padding: 4px 10px; cursor: pointer;
 }
+.title-backdrop {
+  position: absolute; inset: 0;
+  background: url("assets/title_bg.jpg") center / cover no-repeat;
+  opacity: 0.24; filter: saturate(0.75) blur(1px);
+  pointer-events: none;
+}
+.title-card {
+  position: relative; width: min(740px, 92vw); text-align: left;
+  padding: 26px 30px;
+}
+.title-hero { display: flex; gap: 22px; align-items: center; margin-bottom: 20px; }
+.myma-portrait-frame {
+  flex: 0 0 132px; width: 132px; height: 132px;
+  border: 2.5px solid #d4af6a; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.75), inset 0 0 0 2px #362c1c;
+}
+.myma-portrait-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.title-hero-text h1 { margin-bottom: 6px; font-size: 42px; }
+.title-hero-text p { margin-bottom: 0; font-size: 17px; }
+
+.save-slots { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.slot-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: rgba(20, 28, 42, 0.9); border: 1.5px solid #6b5a3c;
+  border-radius: 6px; padding: 10px 14px;
+}
+.slot-card.occupied { border-color: #c5a05c; }
+.slot-title { font-family: "Cinzel", Georgia, serif; font-size: 14px; color: #f7dc94; }
+.slot-sub { font-size: 14px; color: #aebbd0; margin-top: 2px; }
+.slot-actions { display: flex; gap: 8px; }
+
+.title-footer {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  border-top: 1px solid rgba(181,146,84,0.35); padding-top: 14px;
+}
+
+.cave-hint {
+  position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 30;
+  text-align: center; background: rgba(8, 12, 18, 0.85); border: 1.5px solid #8c7448;
+  border-radius: 8px; padding: 12px 22px; pointer-events: none;
+  transition: opacity 0.7s ease;
+}
+.cave-hint.faded { opacity: 0; }
+.cave-hint-title { font-family: "Cinzel", Georgia, serif; font-size: 12px; letter-spacing: 2px; color: #d9b878; margin-bottom: 4px; }
+
+.fade-overlay {
+  position: fixed; inset: 0; z-index: 48; background: #000000;
+  opacity: 0; pointer-events: none; transition: opacity 0.45s ease;
+}
+.fade-overlay.active { opacity: 1; pointer-events: auto; }
+
 .start-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .test-btn { border-color: #4994a8 !important; color: #a8f0ff !important; }
 .test-card { width: min(940px, 94vw); }
