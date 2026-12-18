@@ -821,6 +821,15 @@ function buildWorldMesh() {
   mb.addBox(cartX + 2.2, cy + 0.30, cartZ - 0.9, 0.78, 0.52, 0.72, [0.42, 0.28, 0.15], 0, 0.9);// spilled crate 2
   mb.addDisc(cartX + 0.1, cy + 0.98, cartZ - 0.1, 0.9, 0.8, 10, [0.95, 0.36, 0.08], 0.95);     // glowing ember bed
 
+  // Spawn Cave Mouth Archway (re-enterable) behind Oakhaven Rim start
+  const [ceX, ceZ] = toWorld(0, 121.5);
+  const ceY = getHeight(ceX, ceZ);
+  mb.addBox(ceX - 2.6, ceY + 2.0, ceZ, 2.0, 4.2, 4.6, [0.22, 0.23, 0.26]);       // left rock wall
+  mb.addBox(ceX + 2.6, ceY + 2.0, ceZ, 2.0, 4.2, 4.6, [0.22, 0.23, 0.26]);       // right rock wall
+  mb.addBox(ceX, ceY + 4.3, ceZ, 7.4, 2.0, 5.0, [0.20, 0.21, 0.24]);             // stone lintel roof
+  mb.addPyramid(ceX, ceY + 5.1, ceZ, 4.6, 2.8, 6, [0.26, 0.28, 0.24]);           // grassy rock mound
+  mb.addBox(ceX, ceY + 1.7, ceZ + 0.6, 3.2, 3.4, 2.2, [0.02, 0.02, 0.03]);       // pitch-black tunnel recess
+
   const [wsX, wsZ] = toWorld(6, 98);
   const wsY = getHeight(wsX, wsZ);
   mb.addBox(wsX, wsY + 2.4, wsZ, 1.6, 4.8, 1.6, [0.48, 0.52, 0.56]);
@@ -1224,9 +1233,11 @@ const npcTagEls = NPC_PLACEMENTS.map((npc) => {
 // Player State, Dialogue, Beta Modals, Vendors & Test Bench
 // ---------------------------------------------------------------------------
 const [startX, startZ] = toWorld(0, 117);
+const [caveEntX, caveEntZ] = toWorld(0, 121.5);
 const player = { x: 0, z: 0, y: 2.3, vy: 0, onGround: true, yaw: 0, pitch: -0.02, bob: 0, isNight: true, inCave: true, dayLight: 0.0, dawnTimer: -1, cycleSec: 0 };
 let caveExiting = false;
 let caveMoved = false;
+let caveCooldown = 0;
 
 const WAYSTONE_WORLD = (() => {
   const [wx, wz] = toWorld(6, 98);
@@ -1694,26 +1705,44 @@ function closeDialogue(forceClose = false) {
 dlgContinue.addEventListener("click", () => closeDialogue(false));
 dialogueOverlay.addEventListener("click", () => { if (dialogueOpen && ambientDialogOpen) closeDialogue(true); });
 
+const AIM_COS = Math.cos((10 * Math.PI) / 180);
+function isAimedAt(tx, tz, maxDist) {
+  const dx = tx - player.x, dz = tz - player.z;
+  const d = Math.hypot(dx, dz);
+  if (d > maxDist) return false;
+  if (d < 0.05) return true;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  return (dx * fx + dz * fz) / d >= AIM_COS;
+}
+
 function getNearbyTarget() {
-  let best = null, bestD = 12;
+  let best = null, bestD = 11;
   for (const npc of NPC_PLACEMENTS) {
     if (state.deadNpcs.includes(npc.id)) continue;
+    if (npc.id === "courier" && state.flags.courier_done) continue;
+    if (!isAimedAt(npc.wx, npc.wz, bestD)) continue;
     const d = Math.hypot(player.x - npc.wx, player.z - npc.wz);
     if (d < bestD) { bestD = d; best = npc; }
   }
   for (const obj of QUEST_OBJECTIVES) {
     if (!state.activeQuests.includes(obj.questId) && !isTestBenchMode) continue;
     if (state.flags[`${obj.giver}_quest_ready`]) continue;
+    if (!isAimedAt(obj.wx, obj.wz, bestD)) continue;
     const d = Math.hypot(player.x - obj.wx, player.z - obj.wz);
     if (d < bestD) { bestD = d; best = { ...obj, kind: "objective", name: obj.label }; }
   }
-  const dw = Math.hypot(player.x - WAYSTONE_WORLD.wx, player.z - WAYSTONE_WORLD.wz);
-  if (dw < bestD) { bestD = dw; best = WAYSTONE_WORLD; }
-  const dc = Math.hypot(player.x - CONDUIT_ALTAR.wx, player.z - CONDUIT_ALTAR.wz);
-  if (dc < bestD) { bestD = dc; best = CONDUIT_ALTAR; }
+  if (isAimedAt(WAYSTONE_WORLD.wx, WAYSTONE_WORLD.wz, bestD)) {
+    const dw = Math.hypot(player.x - WAYSTONE_WORLD.wx, player.z - WAYSTONE_WORLD.wz);
+    if (dw < bestD) { bestD = dw; best = WAYSTONE_WORLD; }
+  }
+  if (isAimedAt(CONDUIT_ALTAR.wx, CONDUIT_ALTAR.wz, bestD)) {
+    const dc = Math.hypot(player.x - CONDUIT_ALTAR.wx, player.z - CONDUIT_ALTAR.wz);
+    if (dc < bestD) { bestD = dc; best = CONDUIT_ALTAR; }
+  }
   if (!best) {
     let bgBestD = 7.5;
     for (const bg of BACKGROUND_NPCS) {
+      if (!isAimedAt(bg.wx, bg.wz, bgBestD)) continue;
       const d = Math.hypot(player.x - bg.wx, player.z - bg.wz);
       if (d < bgBestD) { bgBestD = d; best = { ...bg, kind: "ambient", name: bg.roleLabel }; }
     }
@@ -2246,17 +2275,20 @@ lanternBtn.addEventListener("click", toggleLantern);
 timeBtn.addEventListener("click", toggleDayNight);
 
 window.addEventListener("keydown", (e) => {
-  if (document.activeElement && ["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
+  if (k === "escape") {
+    if (betaModalOpen) { if (document.activeElement) document.activeElement.blur(); closeBetaModal(); return; }
+    if (!testBenchModal.classList.contains("hidden")) { testBenchModal.classList.add("hidden"); return; }
+  }
+  if (document.activeElement && ["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
   if (listeningAction) { settings.keys[listeningAction] = k; listeningAction = null; saveSettings(); syncSettingsUI(); return; }
   keys[k] = true;
 
-  if (betaModalOpen) { if (k === "escape") closeBetaModal(); return; }
+  if (betaModalOpen) return;
   if (dialogueOpen) {
-    if (ambientDialogOpen) { closeDialogue(true); return; }
-    if (k === "escape") { if (activeDialogRow?.scene_id !== "SYS_001") closeDialogue(true); }
-    else if ((k === " " || k === "enter") && !dlgContinue.classList.contains("hidden")) closeDialogue(false);
+    if (ambientDialogOpen || k === "escape") { closeDialogue(true); return; }
+    if ((k === " " || k === "enter") && !dlgContinue.classList.contains("hidden")) closeDialogue(false);
     else if (/^[1-5]$/.test(k)) { const b = dlgChoices.querySelectorAll(".choice-btn")[parseInt(k, 10) - 1]; if (b) b.click(); }
     return;
   }
@@ -2398,9 +2430,10 @@ function frame(now) {
     }
   }
 
-  // Cave Exit -> Teleport to Burning Pact Cart at Night
-  if (player.inCave && !caveExiting && player.z < -29.5) {
+  // Cave Exit -> Teleport to Burning Pact Cart & Cave Mouth
+  if (player.inCave && !caveExiting && now > caveCooldown && player.z < -29.5) {
     caveExiting = true;
+    caveCooldown = now + 2000;
     fadeOverlay.classList.add("active");
     setTimeout(() => {
       player.inCave = false;
@@ -2408,9 +2441,12 @@ function frame(now) {
       player.y = getHeight(startX, startZ) + 2.4;
       player.vy = 0; player.onGround = true;
       player.yaw = 0.22; player.pitch = -0.04;
-      player.isNight = true;
-      timeStateEl.textContent = "NIGHT";
-      timePhasePill.textContent = "🌙 NIGHT";
+      if (!state.flags.courier_done) {
+        player.isNight = true;
+        player.dayLight = 0.0;
+        timeStateEl.textContent = "NIGHT";
+        timePhasePill.textContent = "🌙 NIGHT";
+      }
       caveHint.classList.add("hidden");
       hudEl.classList.remove("hidden");
       autoSave();
@@ -2419,13 +2455,21 @@ function frame(now) {
     }, 480);
   }
 
-  // Unavoidable Dying Pact Courier Trigger (SYS_001) before player can roam
-  if (!player.inCave && !caveExiting && !state.flags.courier_done && !isTestBenchMode && !dialogueOpen && startOverlay.classList.contains("hidden")) {
-    const courier = NPC_PLACEMENTS[0];
-    const dCourier = Math.hypot(player.x - courier.wx, player.z - courier.wz);
-    const dStart = Math.hypot(player.x - startX, player.z - startZ);
-    if (dCourier < 11.5 || dStart > 22) {
-      openNpcDialogue(courier);
+  // Re-enter Spawn Cave via the Cave Mouth Archway
+  if (!player.inCave && !caveExiting && !dialogueOpen && !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden") && now > caveCooldown) {
+    if (Math.hypot(player.x - caveEntX, player.z - caveEntZ) < 3.6) {
+      caveExiting = true;
+      caveCooldown = now + 2000;
+      fadeOverlay.classList.add("active");
+      setTimeout(() => {
+        player.inCave = true;
+        player.x = 0; player.z = -24; player.y = 2.3;
+        player.vy = 0; player.onGround = true;
+        player.yaw = Math.PI; player.pitch = 0;
+        fadeOverlay.classList.remove("active");
+        caveExiting = false;
+        toast("Entered the dark cave. Walk back toward the glow to exit.");
+      }, 480);
     }
   }
 
@@ -2723,7 +2767,7 @@ function frame(now) {
   const w = window.innerWidth, h = window.innerHeight;
   for (const { npc, el } of npcTagEls) {
     const dist = Math.hypot(player.x - npc.wx, player.z - npc.wz);
-    if (dist > 60 || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden") || state.deadNpcs.includes(npc.id)) {
+    if (dist > 60 || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden") || state.deadNpcs.includes(npc.id) || (npc.id === "courier" && state.flags.courier_done)) {
       el.style.display = "none"; continue;
     }
     const vClip = mulMat4Vec4(proj, mulMat4Vec4(view, [npc.wx, npc.wy + (npc.slumped ? 1.5 : 3.1), npc.wz, 1]));
