@@ -305,7 +305,13 @@ const FS_SRC = `
   uniform vec3 uFogColor; uniform float uFogDensity;
   uniform vec3 uLanternPos; uniform float uLanternStrength;
   uniform vec3 uFirePos; uniform float uFireStrength; uniform float uAlpha;
+  uniform float uFoliageCutout;
   void main() {
+    if (uFoliageCutout > 0.5) {
+      vec2 cell = fract(vec2((vWorldPos.x + vWorldPos.z) * 2.4, vWorldPos.y * 2.8)) - 0.5;
+      float petal = length(vec2(cell.x * 1.15, cell.y)) + 0.08 * sin(vWorldPos.x * 9.0 + vWorldPos.z * 9.0);
+      if (petal > 0.41) discard;
+    }
     vec3 N = normalize(vNorm);
     float ndl = max(dot(N, normalize(uSunDir)), 0.0);
     vec3 light = mix(uAmbientGround, uAmbientSky, N.y * 0.5 + 0.5) + uSunColor * ndl;
@@ -353,6 +359,7 @@ const loc = {
   uAlpha: gl.getUniformLocation(prog, "uAlpha"),
   uWindTime: gl.getUniformLocation(prog, "uWindTime"),
   uSwayAmp: gl.getUniformLocation(prog, "uSwayAmp"),
+  uFoliageCutout: gl.getUniformLocation(prog, "uFoliageCutout"),
 };
 
 // ---------------------------------------------------------------------------
@@ -822,7 +829,7 @@ function buildWorldMesh() {
 
   // Creative Multi-Scale Groves, Plains Copses, Frostspire Conifers & Desert Palms
   const canopyGroves = [[66, 48], [94, 58], [122, 46], [78, 94], [108, 76], [134, 88], [88, 128], [128, 130]];
-  for (let i = 0; i < 165; i++) {
+  for (let i = 0; i < 330; i++) {
     const g = canopyGroves[i % canopyGroves.length];
     const ang = hash2(i, 19) * Math.PI * 2;
     const rad = Math.pow(hash2(i, 23), 0.72) * 26;
@@ -844,7 +851,7 @@ function buildWorldMesh() {
   }
   // Oakhaven Plains & Border Ridge Copses (varied heights)
   const plainsCopses = [[-16, 62], [22, 68], [-28, 108], [26, 106], [42, 34], [-48, 72], [44, 96], [-18, 42]];
-  for (let i = 0; i < 105; i++) {
+  for (let i = 0; i < 210; i++) {
     const c = plainsCopses[i % plainsCopses.length];
     const ang = hash2(i, 13) * Math.PI * 2;
     const rad = Math.pow(hash2(i, 37), 0.7) * 24;
@@ -860,7 +867,7 @@ function buildWorldMesh() {
     mb.addPyramid(wx, wy + 2.3 * s, wz, 2.3 * s, 4.5 * s, 6, [0.16 + tint * 0.4, 0.39 + tint, 0.18]);
   }
   // Frostspire Alpine Snow-Dusted Conifers
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 96; i++) {
     const dx = -46 + hash2(i, 131) * 92, dz = -138 + hash2(i, 137) * 82;
     if (Math.hypot(dx, dz + 118) < 18 || Math.hypot(dx + 32, dz + 106) < 14 || ringRoadDistD(dx, dz) < 5.2) continue;
     const [wx, wz] = toWorld(dx, dz);
@@ -872,8 +879,8 @@ function buildWorldMesh() {
     mb.addPyramid(wx, wy + 3.8 * s, wz, 1.4 * s, 2.8 * s, 6, [0.76, 0.84, 0.90]);
   }
   // Sunreach Oasis Palms
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + 0.2;
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2 + 0.2;
     const r = 14 + (i % 3) * 3.5;
     const dx = -122 + Math.cos(a) * r, dz = 4 + Math.sin(a) * r;
     const [wx, wz] = toWorld(dx, dz);
@@ -950,7 +957,7 @@ function buildFoliageMesh() {
     { w: 1.4, h: 1.2, col: [0.64, 0.74, 0.80], em: 0 },    // 11: Frost-dusted alpine scrub
   ];
 
-  for (let i = 0; i < 760; i++) {
+  for (let i = 0; i < 4560; i++) {
     const dx = (hash2(i, 401) * 2 - 1) * 144;
     const dz = (hash2(i, 503) * 2 - 1) * 144;
     if (Math.hypot(dx, dz) < 27 || ringRoadDistD(dx, dz) < 4.2) continue;
@@ -1065,14 +1072,15 @@ window.addEventListener("keydown", () => SoundFX.wake(), { passive: true });
 const CRITTERS = (() => {
   const list = [];
   const bCols = [[0.98, 0.88, 0.24], [0.45, 0.88, 1.0], [1.0, 0.56, 0.24], [0.82, 0.62, 0.98]];
-  for (let i = 0; i < 24; i++) {
-    const cx = i < 12 ? 0 : 95, cz = i < 12 ? 82 : 95;
-    const dx = cx + (hash2(i, 701) * 2 - 1) * 38, dz = cz + (hash2(i, 709) * 2 - 1) * 38;
+  for (let i = 0; i < 240; i++) {
+    const zone = i % 3;
+    const cx = zone === 0 ? 0 : zone === 1 ? 95 : -24, cz = zone === 0 ? 82 : zone === 1 ? 95 : 58;
+    const dx = cx + (hash2(i, 701) * 2 - 1) * 44, dz = cz + (hash2(i, 709) * 2 - 1) * 44;
     const [wx, wz] = toWorld(dx, dz);
     list.push({ type: "butterfly", wx, wy: getHeight(wx, wz), wz, phase: hash2(i, 719) * 6.28, col: bCols[i % bCols.length] });
   }
-  const pondCenters = [[90, -20], [-38, 92], [-122, 4]];
-  for (let i = 0; i < 18; i++) {
+  const pondCenters = [[90, -20], [-38, 92], [-122, 4], [76, -34]];
+  for (let i = 0; i < 180; i++) {
     const pc = pondCenters[i % pondCenters.length];
     const a = hash2(i, 727) * Math.PI * 2, r = 10 + hash2(i, 733) * 14;
     const [wx, wz] = toWorld(pc[0] + Math.cos(a) * r, pc[1] + Math.sin(a) * r);
@@ -2311,6 +2319,7 @@ function frame(now) {
   gl.uniformMatrix4fv(loc.uProj, false, proj);
   gl.uniform1f(loc.uWindTime, now * 0.001);
   gl.uniform1f(loc.uSwayAmp, 0.0);
+  gl.uniform1f(loc.uFoliageCutout, 0.0);
   gl.uniformMatrix4fv(loc.uView, false, view);
   gl.uniform3f(loc.uCamPos, camX, camY, camZ);
 
@@ -2355,10 +2364,12 @@ function frame(now) {
   gl.disable(gl.BLEND); gl.uniform1f(loc.uAlpha, 1.0);
   drawBuffers(worldMesh);
 
-  // 12 Varieties of Walkable Wind-Swaying X-Card Bushes & Shrubs
+  // 12 Varieties of Walkable Wind-Swaying X-Card Bushes & Shrubs (leaf-stencil cutout)
   gl.disable(gl.CULL_FACE);
   gl.uniform1f(loc.uSwayAmp, 0.16);
+  gl.uniform1f(loc.uFoliageCutout, 1.0);
   drawBuffers(foliageMesh);
+  gl.uniform1f(loc.uFoliageCutout, 0.0);
   gl.uniform1f(loc.uSwayAmp, 0.0);
   gl.enable(gl.CULL_FACE);
 
