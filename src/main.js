@@ -34,6 +34,7 @@ function autoSave() {
 const DEFAULT_SETTINGS = {
   invertY: false,
   headBob: true,
+  audio: true,
   sensitivity: 1.0,
   fov: 68,
   keys: {
@@ -131,6 +132,7 @@ const packSummary = document.getElementById("packSummary");
 const packList = document.getElementById("packList");
 const invertYBtn = document.getElementById("invertYBtn");
 const headBobBtn = document.getElementById("headBobBtn");
+const audioBtn = document.getElementById("audioBtn");
 const sensSlider = document.getElementById("sensSlider");
 const sensVal = document.getElementById("sensVal");
 const fovSlider = document.getElementById("fovSlider");
@@ -818,24 +820,68 @@ function buildWorldMesh() {
   mb.addBox(canX, canY + 7, canZ, 5.5, 14, 5.5, [0.34, 0.20, 0.12]);
   mb.addPyramid(canX, canY + 12, canZ, 12, 11, 7, [0.16, 0.44, 0.22]);
 
-  for (let i = 0; i < 230; i++) {
-    const dx = 36 + hash2(i, 19) * 116, dz = 20 + hash2(i, 23) * 132;
-    if (Math.hypot(dx - 118, dz - 108) < 12 || ringRoadDistD(dx, dz) < 4.5) continue;
+  // Creative Multi-Scale Groves, Plains Copses, Frostspire Conifers & Desert Palms
+  const canopyGroves = [[66, 48], [94, 58], [122, 46], [78, 94], [108, 76], [134, 88], [88, 128], [128, 130]];
+  for (let i = 0; i < 165; i++) {
+    const g = canopyGroves[i % canopyGroves.length];
+    const ang = hash2(i, 19) * Math.PI * 2;
+    const rad = Math.pow(hash2(i, 23), 0.72) * 26;
+    const dx = g[0] + Math.cos(ang) * rad, dz = g[1] + Math.sin(ang) * rad;
+    if (dx < 34 || dz < 18 || Math.hypot(dx - 118, dz - 108) < 12 || ringRoadDistD(dx, dz) < 5.0) continue;
     const [wx, wz] = toWorld(dx, dz);
-    const wy = getHeight(wx, wz), s = 1.4 + hash2(i, 41) * 1.0;
-    mb.addBox(wx, wy + 1.4 * s, wz, 0.7 * s, 2.8 * s, 0.7 * s, [0.28, 0.18, 0.10]);
-    mb.addPyramid(wx, wy + 2.6 * s, wz, 2.6 * s, 4.8 * s, 6, [0.15, 0.39, 0.20]);
+    const wy = getHeight(wx, wz);
+    const s = 0.65 + Math.pow(hash2(i, 41), 1.35) * 1.95; // 0.65x saplings to 2.6x towering elders
+    const tint = (hash2(i, 61) - 0.5) * 0.08;
+    const trunkCol = [0.27 + tint * 0.3, 0.17, 0.10];
+    const leafCol = [0.13 + tint * 0.5, 0.37 + tint, 0.18 + tint * 0.3];
+    mb.addBox(wx, wy + 1.45 * s, wz, 0.68 * s, 2.9 * s, 0.68 * s, trunkCol);
+    if (i % 4 === 0) {
+      mb.addBox(wx, wy + 3.4 * s, wz, 3.8 * s, 2.2 * s, 3.8 * s, [leafCol[0] + 0.03, leafCol[1] + 0.04, leafCol[2]]);
+    } else {
+      mb.addPyramid(wx, wy + 2.5 * s, wz, 2.6 * s, 4.9 * s, 6, leafCol);
+      if (s > 1.5) mb.addPyramid(wx, wy + 4.4 * s, wz, 1.9 * s, 3.8 * s, 6, [leafCol[0] + 0.02, leafCol[1] + 0.05, leafCol[2] + 0.02]);
+    }
   }
-  for (let i = 0; i < 90; i++) {
-    const dx = (hash2(i, 13) * 2 - 1) * 144, dz = (hash2(i, 37) * 2 - 1) * 144;
-    if ((dx > 32 && dz > 16) || (dx > 38 && dz < 32) || dx < -38) continue;
-    if (Math.hypot(dx, dz) < 34 || Math.hypot(dx + 38, dz - 92) < 14 || ringRoadDistD(dx, dz) < 5.5) continue;
+  // Oakhaven Plains & Border Ridge Copses (varied heights)
+  const plainsCopses = [[-16, 62], [22, 68], [-28, 108], [26, 106], [42, 34], [-48, 72], [44, 96], [-18, 42]];
+  for (let i = 0; i < 105; i++) {
+    const c = plainsCopses[i % plainsCopses.length];
+    const ang = hash2(i, 13) * Math.PI * 2;
+    const rad = Math.pow(hash2(i, 37), 0.7) * 24;
+    const dx = c[0] + Math.cos(ang) * rad, dz = c[1] + Math.sin(ang) * rad;
+    if ((dx > 34 && dz > 16) || (dx > 38 && dz < 32) || dx < -46) continue;
+    if (Math.hypot(dx, dz) < 33 || Math.hypot(dx + 38, dz - 92) < 14 || ringRoadDistD(dx, dz) < 5.4) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
     if (wy > 28) continue;
-    const s = 1.2 + hash2(i, 53) * 0.6;
-    mb.addBox(wx, wy + 1.3 * s, wz, 0.65 * s, 2.6 * s, 0.65 * s, [0.30, 0.19, 0.11]);
-    mb.addPyramid(wx, wy + 2.4 * s, wz, 2.3 * s, 4.5 * s, 6, [0.15, 0.37, 0.19]);
+    const s = 0.60 + Math.pow(hash2(i, 53), 1.3) * 1.65;
+    const tint = (hash2(i, 67) - 0.5) * 0.08;
+    mb.addBox(wx, wy + 1.3 * s, wz, 0.62 * s, 2.6 * s, 0.62 * s, [0.30, 0.19, 0.11]);
+    mb.addPyramid(wx, wy + 2.3 * s, wz, 2.3 * s, 4.5 * s, 6, [0.16 + tint * 0.4, 0.39 + tint, 0.18]);
+  }
+  // Frostspire Alpine Snow-Dusted Conifers
+  for (let i = 0; i < 48; i++) {
+    const dx = -46 + hash2(i, 131) * 92, dz = -138 + hash2(i, 137) * 82;
+    if (Math.hypot(dx, dz + 118) < 18 || Math.hypot(dx + 32, dz + 106) < 14 || ringRoadDistD(dx, dz) < 5.2) continue;
+    const [wx, wz] = toWorld(dx, dz);
+    const wy = getHeight(wx, wz);
+    if (wy < 10 || wy > 36) continue;
+    const s = 0.75 + hash2(i, 149) * 1.35;
+    mb.addBox(wx, wy + 1.3 * s, wz, 0.58 * s, 2.6 * s, 0.58 * s, [0.24, 0.18, 0.14]);
+    mb.addPyramid(wx, wy + 2.2 * s, wz, 2.1 * s, 4.0 * s, 6, [0.14, 0.30, 0.24]);
+    mb.addPyramid(wx, wy + 3.8 * s, wz, 1.4 * s, 2.8 * s, 6, [0.76, 0.84, 0.90]);
+  }
+  // Sunreach Oasis Palms
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + 0.2;
+    const r = 14 + (i % 3) * 3.5;
+    const dx = -122 + Math.cos(a) * r, dz = 4 + Math.sin(a) * r;
+    const [wx, wz] = toWorld(dx, dz);
+    const wy = getHeight(wx, wz);
+    if (wy < 0.8) continue;
+    const s = 1.0 + hash2(i, 163) * 0.9;
+    mb.addBox(wx, wy + 2.6 * s, wz, 0.45 * s, 5.2 * s, 0.45 * s, [0.48, 0.34, 0.20]);
+    mb.addPyramid(wx, wy + 4.8 * s, wz, 2.8 * s, 1.6 * s, 7, [0.24, 0.48, 0.20]);
   }
 
   return mb.upload();
@@ -904,11 +950,11 @@ function buildFoliageMesh() {
     { w: 1.4, h: 1.2, col: [0.64, 0.74, 0.80], em: 0 },    // 11: Frost-dusted alpine scrub
   ];
 
-  for (let i = 0; i < 340; i++) {
-    const dx = (hash2(i, 401) * 2 - 1) * 142;
-    const dz = (hash2(i, 503) * 2 - 1) * 142;
-    if (Math.hypot(dx, dz) < 28 || ringRoadDistD(dx, dz) < 4.5) continue;
-    if (Math.hypot(dx + 122, dz - 4) < 16 || Math.hypot(dx + 32, dz + 106) < 13 || Math.hypot(dx + 38, dz - 92) < 12) continue;
+  for (let i = 0; i < 760; i++) {
+    const dx = (hash2(i, 401) * 2 - 1) * 144;
+    const dz = (hash2(i, 503) * 2 - 1) * 144;
+    if (Math.hypot(dx, dz) < 27 || ringRoadDistD(dx, dz) < 4.2) continue;
+    if (Math.hypot(dx + 122, dz - 4) < 15 || Math.hypot(dx + 32, dz + 106) < 12 || Math.hypot(dx + 38, dz - 92) < 11) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
     if (wy < -0.2) continue;
@@ -919,7 +965,7 @@ function buildFoliageMesh() {
     else if (wMire > 0.35) vIdx = 6 + (i % 2);
     else if (wCanopy > 0.35) vIdx = 3 + (i % 3);
     const v = VARIETIES[vIdx];
-    const scale = 0.8 + hash2(i, 607) * 0.55;
+    const scale = 0.45 + Math.pow(hash2(i, 607), 1.2) * 1.65; // Wide organic scale range (0.45x tufts to 2.1x bushes)
     addXCard(mb, wx, wy, wz, v.w * scale, v.h * scale, v.col, v.em);
   }
   return mb.upload();
@@ -927,6 +973,127 @@ function buildFoliageMesh() {
 
 const starMesh = buildStarMesh();
 const foliageMesh = buildFoliageMesh();
+
+// Procedural Web Audio Engine (zero audio files)
+const SoundFX = (() => {
+  let ctx = null, windFilter = null, windGain = null, nextCricketAt = 0;
+  function ensure() {
+    if (!settings.audio) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      windFilter = ctx.createBiquadFilter();
+      windFilter.type = "lowpass"; windFilter.frequency.value = 320;
+      windGain = ctx.createGain();
+      windGain.gain.value = 0.0;
+      src.connect(windFilter).connect(windGain).connect(ctx.destination);
+      src.start();
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+  return {
+    wake() { ensure(); },
+    footstep(jog) {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(jog ? 105 : 88, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.07);
+      g.gain.setValueAtTime(jog ? 0.065 : 0.045, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(g).connect(c.destination);
+      osc.start(now); osc.stop(now + 0.085);
+    },
+    chime(freq = 540, dur = 0.22) {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + dur);
+      g.gain.setValueAtTime(0.04, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g).connect(c.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    },
+    tick(freq = 420) {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.035, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(g).connect(c.destination);
+      osc.start(now); osc.stop(now + 0.055);
+    },
+    updateAmbient(nowMs, active, isNight, inCave, wFrost, wCanopy) {
+      if (!ctx || !windGain || !windFilter) return;
+      const t = ctx.currentTime;
+      if (!settings.audio || !active) { windGain.gain.setTargetAtTime(0, t, 0.15); return; }
+      const targetVol = inCave ? 0.012 : (0.018 + wFrost * 0.032 + wCanopy * 0.01);
+      const targetHz = inCave ? 140 : (280 + wFrost * 420 + wCanopy * 110);
+      windGain.gain.setTargetAtTime(targetVol, t, 0.35);
+      windFilter.frequency.setTargetAtTime(targetHz, t, 0.35);
+      if (isNight && !inCave && nowMs > nextCricketAt) {
+        nextCricketAt = nowMs + 1800 + Math.random() * 2400;
+        for (let p = 0; p < 2; p++) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          const st = t + p * 0.09;
+          osc.type = "sine"; osc.frequency.setValueAtTime(4100 + Math.random() * 350, st);
+          g.gain.setValueAtTime(0.008, st);
+          g.gain.exponentialRampToValueAtTime(0.0005, st + 0.055);
+          osc.connect(g).connect(ctx.destination);
+          osc.start(st); osc.stop(st + 0.06);
+        }
+      }
+    },
+  };
+})();
+window.addEventListener("pointerdown", () => SoundFX.wake(), { passive: true });
+window.addEventListener("keydown", () => SoundFX.wake(), { passive: true });
+
+// Ambient Non-Interactive Wildlife (Butterflies, Frogs, Foxes by Day; Fireflies at Night)
+const CRITTERS = (() => {
+  const list = [];
+  const bCols = [[0.98, 0.88, 0.24], [0.45, 0.88, 1.0], [1.0, 0.56, 0.24], [0.82, 0.62, 0.98]];
+  for (let i = 0; i < 24; i++) {
+    const cx = i < 12 ? 0 : 95, cz = i < 12 ? 82 : 95;
+    const dx = cx + (hash2(i, 701) * 2 - 1) * 38, dz = cz + (hash2(i, 709) * 2 - 1) * 38;
+    const [wx, wz] = toWorld(dx, dz);
+    list.push({ type: "butterfly", wx, wy: getHeight(wx, wz), wz, phase: hash2(i, 719) * 6.28, col: bCols[i % bCols.length] });
+  }
+  const pondCenters = [[90, -20], [-38, 92], [-122, 4]];
+  for (let i = 0; i < 18; i++) {
+    const pc = pondCenters[i % pondCenters.length];
+    const a = hash2(i, 727) * Math.PI * 2, r = 10 + hash2(i, 733) * 14;
+    const [wx, wz] = toWorld(pc[0] + Math.cos(a) * r, pc[1] + Math.sin(a) * r);
+    list.push({ type: "frog", wx, wy: Math.max(0.2, getHeight(wx, wz)), wz, phase: hash2(i, 739) * 6.28 });
+  }
+  const foxHomes = [[-22, 74], [24, 86], [56, 62], [74, 84], [104, 78], [-16, -68], [34, 48], [88, 112], [-44, 64], [14, 108]];
+  for (let i = 0; i < foxHomes.length; i++) {
+    const [wx, wz] = toWorld(foxHomes[i][0], foxHomes[i][1]);
+    list.push({
+      type: "fox", wx, wy: getHeight(wx, wz), wz,
+      homeX: wx, homeZ: wz, wanderR: 30, targetX: wx, targetZ: wz,
+      yaw: hash2(i, 751) * 6.28, wait: hash2(i, 757) * 2, walkPhase: 0, speed: 4.8,
+    });
+  }
+  for (let i = 0; i < 45; i++) {
+    const c = i % 3 === 0 ? [0, 82] : i % 3 === 1 ? [98, 92] : [92, -20];
+    const [wx, wz] = toWorld(c[0] + (hash2(i, 761) * 2 - 1) * 44, c[1] + (hash2(i, 769) * 2 - 1) * 44);
+    list.push({ type: "firefly", wx, wy: Math.max(0.5, getHeight(wx, wz)), wz, phase: hash2(i, 773) * 6.28, col: i % 2 ? [0.98, 0.92, 0.36] : [0.58, 1.0, 0.45] });
+  }
+  return list;
+})();
 
 function buildCaveMesh() {
   const mb = new MeshBuilder();
@@ -1101,6 +1268,7 @@ function openScriptRowDialogue(row, titleOverride = null) {
 }
 
 function openNpcDialogue(npc) {
+  SoundFX.chime(520, 0.18);
   if (npc.kind === "waystone") {
     openBetaModal(
       "FIVE-HEARTH WAYSTONE — OAKHAVEN RIM",
@@ -1740,6 +1908,10 @@ function syncSettingsUI() {
   invertYBtn.classList.toggle("active", settings.invertY);
   headBobBtn.textContent = settings.headBob ? "ON" : "OFF";
   headBobBtn.classList.toggle("active", settings.headBob);
+  if (audioBtn) {
+    audioBtn.textContent = settings.audio ? "ON" : "OFF";
+    audioBtn.classList.toggle("active", settings.audio);
+  }
   sensSlider.value = settings.sensitivity; sensVal.textContent = `${settings.sensitivity.toFixed(1)}×`;
   fovSlider.value = settings.fov; fovVal.textContent = `${settings.fov}°`;
   hudKeyLantern.textContent = formatKey(settings.keys.lantern);
@@ -1763,6 +1935,7 @@ function syncSettingsUI() {
 
 invertYBtn.addEventListener("click", () => { settings.invertY = !settings.invertY; saveSettings(); syncSettingsUI(); });
 headBobBtn.addEventListener("click", () => { settings.headBob = !settings.headBob; saveSettings(); syncSettingsUI(); });
+if (audioBtn) audioBtn.addEventListener("click", () => { settings.audio = !settings.audio; saveSettings(); syncSettingsUI(); SoundFX.tick(520); });
 sensSlider.addEventListener("input", () => { settings.sensitivity = parseFloat(sensSlider.value); saveSettings(); syncSettingsUI(); });
 fovSlider.addEventListener("input", () => { settings.fov = parseInt(fovSlider.value, 10); saveSettings(); syncSettingsUI(); });
 resetKeysBtn.addEventListener("click", () => { settings = structuredClone(DEFAULT_SETTINGS); saveSettings(); syncSettingsUI(); });
@@ -1781,6 +1954,8 @@ function closePauseMenu() {
 }
 function switchPauseTab(tab) {
   const onTitle = !startOverlay.classList.contains("hidden");
+  const ambB = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
+  SoundFX.updateAmbient(now, !onTitle && !pauseOpen && !dialogueOpen, player.isNight, player.inCave, ambB.wFrost, ambB.wCanopy);
   pauseTabBtns.forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tab);
     if (onTitle) b.classList.toggle("hidden", b.dataset.tab !== "settings");
@@ -1832,7 +2007,7 @@ window.addEventListener("mousemove", (e) => {
   }
 });
 
-function toggleLantern() { state.lanternLit = !state.lanternLit; lanternStateEl.textContent = state.lanternLit ? "ON" : "OFF"; }
+function toggleLantern() { state.lanternLit = !state.lanternLit; lanternStateEl.textContent = state.lanternLit ? "ON" : "OFF"; SoundFX.tick(state.lanternLit ? 620 : 340); }
 function toggleDayNight() {
   player.isNight = !player.isNight;
   timeStateEl.textContent = player.isNight ? "NIGHT" : "DAY";
@@ -1883,6 +2058,7 @@ window.addEventListener("keydown", (e) => {
     if (player.onGround && !player.inCave && !dialogueOpen && !pauseOpen && !betaModalOpen && !caveExiting && startOverlay.classList.contains("hidden")) {
       player.vy = 11.5;
       player.onGround = false;
+      SoundFX.tick(240);
     }
     e.preventDefault();
   }
@@ -1971,6 +2147,8 @@ function frame(now) {
       const speed = player.inCave ? 7.5 : (keys[settings.keys.jog] ? 24.0 : 13.5);
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
       const onTitle = !startOverlay.classList.contains("hidden");
+  const ambB = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
+  SoundFX.updateAmbient(now, !onTitle && !pauseOpen && !dialogueOpen, player.isNight, player.inCave, ambB.wFrost, ambB.wCanopy);
   if (player.inCave && !onTitle) {
         player.x = Math.max(-2.1, Math.min(2.1, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
         player.z = Math.max(-33.5, Math.min(2.0, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
@@ -1984,7 +2162,11 @@ function frame(now) {
         const maxStep = player.onGround ? 3.2 : 1.5;
         if (getHeight(nx, nz) + 2.4 - player.y < maxStep) { player.x = nx; player.z = nz; }
       }
-      if (settings.headBob) player.bob += dt * (keys[settings.keys.jog] ? 13 : 9);
+      const prevBob = player.bob;
+      player.bob += dt * (keys[settings.keys.jog] ? 13 : 9);
+      if (player.onGround && Math.floor(prevBob / Math.PI) !== Math.floor(player.bob / Math.PI)) {
+        SoundFX.footstep(Boolean(keys[settings.keys.jog]));
+      }
     }
   }
 
@@ -2020,6 +2202,8 @@ function frame(now) {
   }
 
   const onTitle = !startOverlay.classList.contains("hidden");
+  const ambB = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
+  SoundFX.updateAmbient(now, !onTitle && !pauseOpen && !dialogueOpen, player.isNight, player.inCave, ambB.wFrost, ambB.wCanopy);
   if (player.inCave && !onTitle) {
     player.y = 2.3 + (settings.headBob ? Math.sin(player.bob) * 0.08 : 0);
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -2217,6 +2401,44 @@ function frame(now) {
     }
     if (Math.hypot(player.x - bg.wx, player.z - bg.wz) < 155) {
       addNpc3D(dyn, bg, bg.yaw, bg.walkPhase);
+    }
+  }
+
+  // Ambient Wildlife (Butterflies, Frogs, Foxes by Day; Fireflies at Night)
+  const tSec = now * 0.001;
+  for (const c of CRITTERS) {
+    if (c.type === "firefly") {
+      if (!useNight) continue;
+      const fx = c.wx + Math.sin(tSec * 0.9 + c.phase) * 2.4;
+      const fz = c.wz + Math.cos(tSec * 0.7 + c.phase * 1.3) * 2.4;
+      if (Math.hypot(camX - fx, camZ - fz) > 95) continue;
+      const fy = c.wy + 1.2 + Math.sin(tSec * 1.7 + c.phase) * 0.65;
+      dyn.addPyramid(fx, fy, fz, 0.14, 0.24, 4, c.col, 1.7);
+    } else if (!useNight) {
+      if (c.type === "butterfly") {
+        const bx = c.wx + Math.sin(tSec * 1.3 + c.phase) * 2.6;
+        const bz = c.wz + Math.cos(tSec * 1.0 + c.phase) * 2.6;
+        if (Math.hypot(camX - bx, camZ - bz) > 85) continue;
+        const by = c.wy + 1.4 + Math.sin(tSec * 2.4 + c.phase) * 0.45;
+        const fl = 0.08 + Math.abs(Math.sin(tSec * 11 + c.phase)) * 0.14;
+        dyn.addBox(bx - 0.10, by + fl * 0.4, bz, 0.18, 0.04, 0.22, c.col, 0.1);
+        dyn.addBox(bx + 0.10, by + fl * 0.4, bz, 0.18, 0.04, 0.22, c.col, 0.1);
+      } else if (c.type === "frog") {
+        if (Math.hypot(camX - c.wx, camZ - c.wz) > 80) continue;
+        const hop = Math.max(0, Math.sin(tSec * 2.2 + c.phase)) * 0.45;
+        dyn.addBox(c.wx, c.wy + 0.16 + hop, c.wz, 0.32, 0.22, 0.36, [0.22, 0.56, 0.22]);
+      } else if (c.type === "fox") {
+        if (canWander) updateWanderer(c, dt, false);
+        if (Math.hypot(camX - c.wx, camZ - c.wz) > 110) continue;
+        const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw);
+        const fbox = (lx, ly, lz, sx, sy, sz, col) => dyn.addBox(c.wx + lx * cos + lz * sin, c.wy + ly, c.wz - lx * sin + lz * cos, sx, sy, sz, col, 0, -c.yaw);
+        const prance = Math.abs(Math.sin(c.walkPhase)) * 0.16;
+        fbox(0, 0.36 + prance, 0, 0.44, 0.38, 0.92, [0.84, 0.36, 0.12]);
+        fbox(0, 0.54 + prance, 0.52, 0.34, 0.30, 0.36, [0.86, 0.38, 0.14]);
+        fbox(-0.11, 0.74 + prance, 0.46, 0.08, 0.16, 0.08, [0.22, 0.14, 0.10]);
+        fbox(0.11, 0.74 + prance, 0.46, 0.08, 0.16, 0.08, [0.22, 0.14, 0.10]);
+        fbox(0, 0.44 + prance, -0.62, 0.18, 0.18, 0.52, [0.95, 0.92, 0.86]);
+      }
     }
   }
 
