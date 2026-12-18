@@ -238,3 +238,31 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
 }
+
+body.embed-mode .top-left,
+body.embed-mode .right-controls,
+body.embed-mode .left-presets {
+  display: none;
+}
+
+.map-pin.myma-pin {
+  background: rgba(8, 36, 48, 0.94);
+  border-color: #7ae6ff;
+  color: #7ae6ff;
+  font-weight: 700;
+  z-index: 18;
+}
+.map-pin.myma-pin::after {
+  border-top-color: #7ae6ff;
+}
+
+.map-pin.obj-pin {
+  background: rgba(34, 24, 10, 0.94);
+  border-color: #ffe082;
+  color: #ffe082;
+  font-weight: 700;
+  z-index: 17;
+}
+.map-pin.obj-pin::after {
+  border-top-color: #ffe082;
+}

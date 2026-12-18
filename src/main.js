@@ -42,6 +42,7 @@ const DEFAULT_SETTINGS = {
     left: "a",
     right: "d",
     jog: "shift",
+    jump: " ",
     interact: "e",
     lantern: "l",
     time: "t",
@@ -112,7 +113,7 @@ const betaCloseBtn = document.getElementById("betaCloseBtn");
 const pauseOverlay = document.getElementById("pauseOverlay");
 const pauseCloseBtn = document.getElementById("pauseCloseBtn");
 const pauseTabBtns = document.querySelectorAll(".pause-tab-btn");
-const miniMapCanvas = document.getElementById("miniMapCanvas");
+const dioramaMapFrame = document.getElementById("dioramaMapFrame");
 const fastTravelList = document.getElementById("fastTravelList");
 const missionsSummary = document.getElementById("missionsSummary");
 const missionsList = document.getElementById("missionsList");
@@ -665,7 +666,7 @@ const npcTagEls = NPC_PLACEMENTS.map((npc) => {
 // Player State, Dialogue, Beta Modals, Vendors & Test Bench
 // ---------------------------------------------------------------------------
 const [startX, startZ] = toWorld(0, 117);
-const player = { x: 0, z: 0, y: 2.3, yaw: 0, pitch: -0.02, bob: 0, isNight: true, inCave: true };
+const player = { x: 0, z: 0, y: 2.3, vy: 0, onGround: true, yaw: 0, pitch: -0.02, bob: 0, isNight: true, inCave: true };
 let caveExiting = false;
 let caveMoved = false;
 
@@ -1096,6 +1097,7 @@ function continueSavedSlot(slot, data) {
     player.x = typeof state.player.x === "number" && Math.abs(state.player.x) > 1 ? state.player.x : startX;
     player.z = typeof state.player.y === "number" && Math.abs(state.player.y) > 1 ? state.player.y : startZ;
     player.y = getHeight(player.x, player.z) + 2.4;
+    player.vy = 0; player.onGround = true;
     player.yaw = state.player.yaw || 0;
     player.isNight = (state.timeOfDay?.phase || "DAY") === "NIGHT";
     timeStateEl.textContent = player.isNight ? "NIGHT" : "DAY";
@@ -1206,7 +1208,7 @@ FAST_TRAVEL.forEach((ft) => {
   btn.textContent = ft.label;
   btn.addEventListener("click", () => {
     const [wx, wz] = toWorld(ft.dx, ft.dz);
-    player.x = wx; player.z = wz; player.y = getHeight(wx, wz) + 2.4; player.yaw = ft.yaw;
+    player.x = wx; player.z = wz; player.y = getHeight(wx, wz) + 2.4; player.vy = 0; player.onGround = true; player.yaw = ft.yaw;
     closePauseMenu();
     toast(`Fast-traveled: ${ft.label}`);
   });
@@ -1214,30 +1216,17 @@ FAST_TRAVEL.forEach((ft) => {
 });
 
 function renderMiniMap() {
-  const ctx = miniMapCanvas.getContext("2d"), w = miniMapCanvas.width, h = miniMapCanvas.height, cell = 6;
-  for (let py = 0; py < h; py += cell) {
-    for (let px = 0; px < w; px += cell) {
-      const wx = ((px / w) - 0.5) * WORLD_SIZE, wz = ((py / h) - 0.5) * WORLD_SIZE;
-      const [r, g, b] = getTerrainColor(wx, wz, getHeight(wx, wz), 0.1);
-      ctx.fillStyle = `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
-      ctx.fillRect(px, py, cell, cell);
-    }
-  }
-  for (const n of NPC_PLACEMENTS) {
-    ctx.fillStyle = state.deadNpcs.includes(n.id) ? "#ff6b6b" : "#ffe082";
-    ctx.beginPath(); ctx.arc((n.wx / WORLD_SIZE + 0.5) * w, (n.wz / WORLD_SIZE + 0.5) * h, 3.5, 0, Math.PI * 2); ctx.fill();
-  }
+  if (!dioramaMapFrame || !dioramaMapFrame.contentWindow) return;
   const objNav = getActiveObjectiveForNav();
-  ctx.fillStyle = "#7ae6ff";
-  const ox = (objNav.wx / WORLD_SIZE + 0.5) * w, oy = (objNav.wz / WORLD_SIZE + 0.5) * h;
-  ctx.fillRect(ox - 4, oy - 4, 8, 8);
-
-  const px = (player.x / WORLD_SIZE + 0.5) * w, py = (player.z / WORLD_SIZE + 0.5) * h;
-  ctx.save(); ctx.translate(px, py); ctx.rotate(-player.yaw);
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
-  ctx.restore();
+  const px = player.inCave ? startX : player.x;
+  const pz = player.inCave ? startZ : player.z;
+  dioramaMapFrame.contentWindow.postMessage({
+    type: "MYMA_MAP_UPDATE",
+    player: { dx: px * DIORAMA_SCALE, dz: pz * DIORAMA_SCALE },
+    objective: objNav ? { dx: objNav.wx * DIORAMA_SCALE, dz: objNav.wz * DIORAMA_SCALE, label: objNav.label } : null,
+  }, "*");
 }
+if (dioramaMapFrame) dioramaMapFrame.addEventListener("load", renderMiniMap);
 
 function renderMissionsTab() {
   missionsSummary.textContent = `Completed: ${state.completedQuests.length} / 5 needed for Finale • Active: ${state.activeQuests.length}`;
@@ -1293,7 +1282,7 @@ function renderPackTab() {
 
 const KEY_LABELS = [
   ["forward", "Move Forward"], ["back", "Move Backward"], ["left", "Strafe Left"], ["right", "Strafe Right"],
-  ["jog", "Jog"], ["interact", "Interact / Talk"], ["lantern", "Toggle Lantern"], ["time", "Toggle Day / Night"], ["menu", "Pause / Map / Settings"],
+  ["jog", "Jog"], ["jump", "Jump"], ["interact", "Interact / Talk"], ["lantern", "Toggle Lantern"], ["time", "Toggle Day / Night"], ["menu", "Pause / Map / Settings"],
 ];
 let listeningAction = null;
 function formatKey(k) { return k === " " ? "Space" : k === "escape" ? "Esc" : k === "shift" ? "Shift" : k.toUpperCase(); }
@@ -1308,6 +1297,7 @@ function syncSettingsUI() {
   hudKeyTime.textContent = formatKey(settings.keys.time);
   hudKeyMenu.textContent = formatKey(settings.keys.menu);
   controlsLegend.innerHTML = `<span><span class="keycap">${formatKey(settings.keys.forward)}${formatKey(settings.keys.left)}${formatKey(settings.keys.back)}${formatKey(settings.keys.right)}</span> Move</span>
+    <span><span class="keycap">${formatKey(settings.keys.jump)}</span> Jump</span>
     <span><span class="keycap">Right-Click / ${formatKey(settings.keys.interact)}</span> Interact</span>
     <span><span class="keycap">${formatKey(settings.keys.jog)}</span> Jog</span>`;
   keybindList.innerHTML = "";
@@ -1427,7 +1417,14 @@ window.addEventListener("keydown", (e) => {
 
   if (k === settings.keys.lantern) toggleLantern();
   if (k === settings.keys.time) toggleDayNight();
-  if (k === settings.keys.interact || k === " ") {
+  if (k === settings.keys.jump) {
+    if (player.onGround && !player.inCave && !dialogueOpen && !pauseOpen && !betaModalOpen && !caveExiting && startOverlay.classList.contains("hidden")) {
+      player.vy = 11.5;
+      player.onGround = false;
+    }
+    e.preventDefault();
+  }
+  if (k === settings.keys.interact) {
     const near = getNearbyTarget();
     if (near) openNpcDialogue(near);
   }
@@ -1512,7 +1509,8 @@ function frame(now) {
       } else {
         const nx = Math.max(-HALF + 16, Math.min(HALF - 16, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
         const nz = Math.max(-HALF + 16, Math.min(HALF - 16, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
-        if (getHeight(nx, nz) - getHeight(player.x, player.z) < 3.0) { player.x = nx; player.z = nz; }
+        const maxStep = player.onGround ? 3.2 : 1.5;
+        if (getHeight(nx, nz) + 2.4 - player.y < maxStep) { player.x = nx; player.z = nz; }
       }
       if (settings.headBob) player.bob += dt * (keys[settings.keys.jog] ? 13 : 9);
     }
@@ -1526,6 +1524,7 @@ function frame(now) {
       player.inCave = false;
       player.x = startX; player.z = startZ;
       player.y = getHeight(startX, startZ) + 2.4;
+      player.vy = 0; player.onGround = true;
       player.yaw = 0.22; player.pitch = -0.04;
       player.isNight = true;
       timeStateEl.textContent = "NIGHT";
@@ -1576,7 +1575,18 @@ function frame(now) {
   }
 
   const groundY = getHeight(player.x, player.z);
-  player.y += (groundY + 2.4 + (settings.headBob ? Math.sin(player.bob) * 0.11 : 0) - player.y) * Math.min(1, dt * 12);
+  if (player.onGround) {
+    player.y += (groundY + 2.4 - player.y) * Math.min(1, dt * 14);
+    player.vy = 0;
+  } else {
+    player.vy -= 28 * dt;
+    player.y += player.vy * dt;
+    if (player.y <= groundY + 2.4) {
+      player.y = groundY + 2.4;
+      player.vy = 0;
+      player.onGround = true;
+    }
+  }
 
   // HUD
   const { dCrater, wFrost, wSun, wMire, wCanopy } = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
@@ -1611,10 +1621,11 @@ function frame(now) {
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 
   const proj = mat4Perspective((settings.fov * Math.PI) / 180, canvas.width / canvas.height, 0.3, 420);
-  const view = mat4View(player.x, player.y, player.z, player.yaw, player.pitch);
+  const eyeY = player.y + (settings.headBob && player.onGround ? Math.sin(player.bob) * 0.11 : 0);
+  const view = mat4View(player.x, eyeY, player.z, player.yaw, player.pitch);
   gl.uniformMatrix4fv(loc.uProj, false, proj);
   gl.uniformMatrix4fv(loc.uView, false, view);
-  gl.uniform3f(loc.uCamPos, player.x, player.y, player.z);
+  gl.uniform3f(loc.uCamPos, player.x, eyeY, player.z);
 
   if (player.isNight) {
     gl.uniform3f(loc.uSunDir, -0.4, 0.65, -0.5);

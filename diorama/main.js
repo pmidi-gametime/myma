@@ -701,14 +701,39 @@ const PRESETS = {
   eye:        { tx: 0, ty: 6, tz: 20, az: 0.05, el: 0.09, dist: 94 },
 };
 
+const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
+if (isEmbed) document.body.classList.add("embed-mode");
+
 const cam = { ...PRESETS.full };
 let camGoal = null;
-let autoSpin = true;
+let autoSpin = !isEmbed;
 let showLabels = true;
 let isNight = false;
 let heatmapMode = false;
 let elevScale = 1.0;
 let waterOffset = 0.0;
+
+let livePlayer = null;
+let liveObjective = null;
+const mymaPinEl = document.createElement("div");
+mymaPinEl.className = "map-pin myma-pin";
+mymaPinEl.style.display = "none";
+mymaPinEl.textContent = "▲ MYMA (YOU)";
+labelLayer.appendChild(mymaPinEl);
+
+const objPinEl = document.createElement("div");
+objPinEl.className = "map-pin obj-pin";
+objPinEl.style.display = "none";
+labelLayer.appendChild(objPinEl);
+
+window.addEventListener("message", (ev) => {
+  if (!ev.data || ev.data.type !== "MYMA_MAP_UPDATE") return;
+  livePlayer = ev.data.player || null;
+  liveObjective = ev.data.objective || null;
+  if (liveObjective) {
+    objPinEl.textContent = `★ ${liveObjective.label}`;
+  }
+});
 
 presetBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -924,6 +949,21 @@ function frame(now) {
       p.el.style.left = `${(ndcX * 0.5 + 0.5) * w}px`;
       p.el.style.top = `${(-ndcY * 0.5 + 0.5) * h}px`;
     }
+
+    const projectDynPin = (el, dx, dz, yOffset) => {
+      const worldY = (Math.max(1, getHeight(dx, dz)) + yOffset) * elevScale;
+      const vClip = mulMat4Vec4(proj, mulMat4Vec4(view, [dx, worldY, dz, 1]));
+      if (vClip[3] <= 0.1) { el.style.display = "none"; return; }
+      const ndcX = vClip[0] / vClip[3], ndcY = vClip[1] / vClip[3];
+      if (ndcX < -1.1 || ndcX > 1.1 || ndcY < -1.1 || ndcY > 1.1) { el.style.display = "none"; return; }
+      el.style.display = "block";
+      el.style.left = `${(ndcX * 0.5 + 0.5) * w}px`;
+      el.style.top = `${(-ndcY * 0.5 + 0.5) * h}px`;
+    };
+    if (livePlayer) projectDynPin(mymaPinEl, livePlayer.dx, livePlayer.dz, 7);
+    else mymaPinEl.style.display = "none";
+    if (liveObjective) projectDynPin(objPinEl, liveObjective.dx, liveObjective.dz, 11);
+    else objPinEl.style.display = "none";
   }
 
   requestAnimationFrame(frame);

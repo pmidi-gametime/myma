@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <canvas id="glCanvas"></canvas>
@@ -134,10 +134,13 @@
 
       <!-- Tab 1: Map & Fast Travel -->
       <div id="pane-map" class="pause-pane map-pane">
-        <canvas id="miniMapCanvas" width="430" height="430"></canvas>
+        <div class="diorama-map-wrap">
+          <iframe id="dioramaMapFrame" src="diorama/index.html?embed=1" title="3D Shattered Ring Map"></iframe>
+          <div class="map-legend-bar">Left-Drag: Spin &bull; Scroll: Zoom &bull; Right-Drag: Pan &bull; <span class="legend-myma">&#9650; Myma (You)</span> &bull; <span class="legend-obj">&#9733; Tracked Objective</span></div>
+        </div>
         <div class="map-sidebar">
           <div class="side-title">FAST TRAVEL</div>
-          <p class="side-note">Gold = NPCs &bull; Cyan Square = Tracked Objective / Finale.</p>
+          <p class="side-note">Spin the 3D Shattered Ring to inspect terrain, or fast-travel below.</p>
           <div id="fastTravelList" class="ft-list"></div>
         </div>
       </div>
@@ -192,6 +195,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=4"></script>
+  <script type="module" src="src/main.js?v=5"></script>
 </body>
 </html>

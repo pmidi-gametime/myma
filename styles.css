@@ -138,7 +138,11 @@ html, body {
 
 .pause-pane { overflow-y: auto; }
 .map-pane { display: flex; gap: 20px; align-items: flex-start; }
-#miniMapCanvas { border: 2px solid #8c7448; border-radius: 6px; background: #0c131d; flex-shrink: 0; }
+.diorama-map-wrap { display: flex; flex-direction: column; gap: 6px; flex: 1 1 500px; min-width: 360px; }
+#dioramaMapFrame { width: 100%; height: 420px; border: 2px solid #8c7448; border-radius: 6px; background: #0d1322; display: block; }
+.map-legend-bar { font-size: 12px; color: #b9c7da; text-align: center; }
+.legend-myma { color: #7ae6ff; font-weight: 700; }
+.legend-obj { color: #ffe082; font-weight: 700; }
 .map-sidebar { flex: 1; }
 .side-title { font-family: "Cinzel", Georgia, serif; font-size: 13px; letter-spacing: 1px; color: #f3d286; margin-bottom: 6px; }
 .side-note { font-size: 14px; color: #aebbd0; margin-bottom: 12px; }
