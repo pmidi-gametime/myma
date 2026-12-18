@@ -2132,8 +2132,6 @@ function closePauseMenu() {
 }
 function switchPauseTab(tab) {
   const onTitle = !startOverlay.classList.contains("hidden");
-  const ambB = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
-  SoundFX.updateAmbient(now, !onTitle && !pauseOpen && !dialogueOpen, player.isNight, player.inCave, ambB.wFrost, ambB.wCanopy);
   pauseTabBtns.forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tab);
     if (onTitle) b.classList.toggle("hidden", b.dataset.tab !== "settings");
@@ -2329,10 +2327,7 @@ function frame(now) {
       const len = Math.hypot(fwd, strafe); fwd /= len; strafe /= len;
       const speed = player.inCave ? 7.5 : (keys[settings.keys.jog] ? 24.0 : 13.5);
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
-      const onTitle = !startOverlay.classList.contains("hidden");
-  const ambB = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
-  SoundFX.updateAmbient(now, !onTitle && !pauseOpen && !dialogueOpen, player.isNight, player.inCave, ambB.wFrost, ambB.wCanopy);
-  if (player.inCave && !onTitle) {
+      if (player.inCave) {
         player.x = Math.max(-2.1, Math.min(2.1, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
         player.z = Math.max(-33.5, Math.min(2.0, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
         if (!caveMoved && Math.hypot(player.x, player.z) > 1.5) {
