@@ -18,7 +18,7 @@ html, body {
 
 .start-overlay {
   position: fixed; inset: 0; z-index: 50;
-  background: radial-gradient(circle at center, rgba(16, 24, 38, 0.74), rgba(5, 8, 14, 0.94));
+  background: radial-gradient(circle at center, rgba(6, 10, 18, 0.24), rgba(4, 7, 14, 0.62));
   display: flex; align-items: center; justify-content: center;
 }
 .start-card {
@@ -187,10 +187,7 @@ html, body {
   border-radius: 4px; padding: 4px 10px; cursor: pointer;
 }
 .title-backdrop {
-  position: absolute; inset: 0;
-  background: url("assets/title_bg.jpg") center / cover no-repeat;
-  opacity: 0.24; filter: saturate(0.75) blur(1px);
-  pointer-events: none;
+  display: none;
 }
 .title-card {
   position: relative; width: min(740px, 92vw); text-align: left;

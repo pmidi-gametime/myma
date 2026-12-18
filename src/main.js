@@ -1729,7 +1729,8 @@ function frame(now) {
       const len = Math.hypot(fwd, strafe); fwd /= len; strafe /= len;
       const speed = player.inCave ? 7.5 : (keys[settings.keys.jog] ? 24.0 : 13.5);
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
-      if (player.inCave) {
+      const onTitle = !startOverlay.classList.contains("hidden");
+  if (player.inCave && !onTitle) {
         player.x = Math.max(-2.1, Math.min(2.1, player.x + (-sinY * fwd + cosY * strafe) * speed * dt));
         player.z = Math.max(-33.5, Math.min(2.0, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
         if (!caveMoved && Math.hypot(player.x, player.z) > 1.5) {
@@ -1777,7 +1778,8 @@ function frame(now) {
     }
   }
 
-  if (player.inCave) {
+  const onTitle = !startOverlay.classList.contains("hidden");
+  if (player.inCave && !onTitle) {
     player.y = 2.3 + (settings.headBob ? Math.sin(player.bob) * 0.08 : 0);
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1804,60 +1806,69 @@ function frame(now) {
     return;
   }
 
-  const groundY = getHeight(player.x, player.z);
-  if (player.onGround) {
-    player.y += (groundY + 2.4 - player.y) * Math.min(1, dt * 14);
-    player.vy = 0;
-  } else {
-    player.vy -= 28 * dt;
-    player.y += player.vy * dt;
-    if (player.y <= groundY + 2.4) {
-      player.y = groundY + 2.4;
+  if (!onTitle) {
+    const groundY = getHeight(player.x, player.z);
+    if (player.onGround) {
+      player.y += (groundY + 2.4 - player.y) * Math.min(1, dt * 14);
       player.vy = 0;
-      player.onGround = true;
+    } else {
+      player.vy -= 28 * dt;
+      player.y += player.vy * dt;
+      if (player.y <= groundY + 2.4) {
+        player.y = groundY + 2.4;
+        player.vy = 0;
+        player.onGround = true;
+      }
     }
+
+    // HUD
+    const { dCrater, wFrost, wSun, wMire, wCanopy } = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
+    regionNameEl.textContent = dCrater < 30 ? "GREAT CONDUIT CRATER"
+      : wFrost > 0.35 ? "FROSTSPIRE MOUNTAINS"
+      : wSun > 0.35 ? "SUNREACH DESERT"
+      : wMire > 0.35 ? "MIREHOLLOW SWAMP"
+      : wCanopy > 0.35 ? "VERDANT CANOPY" : "OAKHAVEN PLAINS";
+
+    const deg = (((-player.yaw * 180) / Math.PI) % 360 + 360) % 360;
+    headingReadout.textContent = `${["N","NE","E","SE","S","SW","W","NW"][Math.round(deg / 45) % 8]} ${Math.round(deg)}°`;
+    altitudeReadout.textContent = `Elev ${Math.round(groundY)}m`;
+    silverReadout.textContent = `${state.player.silver} Silver`;
+    progressReadout.textContent = isClimaxUnlocked() ? "FINALE READY!" : `${state.completedQuests.length}/5 Quests`;
+
+    const near = getNearbyTarget();
+    if (near && !dialogueOpen && !pauseOpen && !betaModalOpen) {
+      interactPrompt.textContent = `[${formatKey(settings.keys.interact)} / Right-Click] ${near.name}`;
+      interactPrompt.classList.remove("hidden");
+    } else {
+      interactPrompt.classList.add("hidden");
+    }
+
+    const objNav = getActiveObjectiveForNav();
+    const objDist = Math.round(Math.hypot(player.x - objNav.wx, player.z - objNav.wz));
+    compassTarget.textContent = `${objNav.label} (${objDist}m)`;
   }
 
-  // HUD
-  const { dCrater, wFrost, wSun, wMire, wCanopy } = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
-  regionNameEl.textContent = dCrater < 30 ? "GREAT CONDUIT CRATER"
-    : wFrost > 0.35 ? "FROSTSPIRE MOUNTAINS"
-    : wSun > 0.35 ? "SUNREACH DESERT"
-    : wMire > 0.35 ? "MIREHOLLOW SWAMP"
-    : wCanopy > 0.35 ? "VERDANT CANOPY" : "OAKHAVEN PLAINS";
-
-  const deg = (((-player.yaw * 180) / Math.PI) % 360 + 360) % 360;
-  headingReadout.textContent = `${["N","NE","E","SE","S","SW","W","NW"][Math.round(deg / 45) % 8]} ${Math.round(deg)}°`;
-  altitudeReadout.textContent = `Elev ${Math.round(groundY)}m`;
-  silverReadout.textContent = `${state.player.silver} Silver`;
-  progressReadout.textContent = isClimaxUnlocked() ? "FINALE READY!" : `${state.completedQuests.length}/5 Quests`;
-
-  const near = getNearbyTarget();
-  if (near && !dialogueOpen && !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden")) {
-    interactPrompt.textContent = `[${formatKey(settings.keys.interact)} / Right-Click] ${near.name}`;
-    interactPrompt.classList.remove("hidden");
-  } else {
-    interactPrompt.classList.add("hidden");
-  }
-
-  const objNav = getActiveObjectiveForNav();
-  const objDist = Math.round(Math.hypot(player.x - objNav.wx, player.z - objNav.wz));
-  compassTarget.textContent = `${objNav.label} (${objDist}m)`;
-
-  // Render 3D
-  const fogCol = player.isNight ? [0.04, 0.07, 0.14] : [0.58, 0.72, 0.86];
+  // Render 3D (live orbiting Shattered Ring camera when on Title Screen)
+  const useNight = !onTitle && player.isNight;
+  const fogCol = useNight ? [0.04, 0.07, 0.14] : [0.58, 0.72, 0.86];
   gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 
-  const proj = mat4Perspective((settings.fov * Math.PI) / 180, canvas.width / canvas.height, 0.3, 420);
-  const eyeY = player.y + (settings.headBob && player.onGround ? Math.sin(player.bob) * 0.11 : 0);
-  const view = mat4View(player.x, eyeY, player.z, player.yaw, player.pitch);
+  const titleAngle = now * 0.00011;
+  const camX = onTitle ? Math.sin(titleAngle) * 215 : player.x;
+  const camY = onTitle ? 92 : player.y + (settings.headBob && player.onGround ? Math.sin(player.bob) * 0.11 : 0);
+  const camZ = onTitle ? Math.cos(titleAngle) * 215 : player.z;
+  const camYaw = onTitle ? titleAngle : player.yaw;
+  const camPitch = onTitle ? -0.36 : player.pitch;
+
+  const proj = mat4Perspective(((onTitle ? 58 : settings.fov) * Math.PI) / 180, canvas.width / canvas.height, 0.3, onTitle ? 900 : 420);
+  const view = mat4View(camX, camY, camZ, camYaw, camPitch);
   gl.uniformMatrix4fv(loc.uProj, false, proj);
   gl.uniformMatrix4fv(loc.uView, false, view);
-  gl.uniform3f(loc.uCamPos, player.x, eyeY, player.z);
+  gl.uniform3f(loc.uCamPos, camX, camY, camZ);
 
-  if (player.isNight) {
+  if (useNight) {
     gl.uniform3f(loc.uSunDir, -0.4, 0.65, -0.5);
     gl.uniform3f(loc.uSunColor, 0.24, 0.32, 0.52);
     gl.uniform3f(loc.uAmbientSky, 0.18, 0.24, 0.40);
@@ -1870,12 +1881,12 @@ function frame(now) {
     gl.uniform3f(loc.uAmbientSky, 0.42, 0.54, 0.68);
     gl.uniform3f(loc.uAmbientGround, 0.26, 0.24, 0.18);
     gl.uniform3f(loc.uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-    gl.uniform1f(loc.uFogDensity, 0.0032);
+    gl.uniform1f(loc.uFogDensity, onTitle ? 0.0013 : 0.0032);
   }
 
   const flicker = 1 + Math.sin(now * 0.013) * 0.1 + Math.sin(now * 0.029) * 0.06;
   gl.uniform3f(loc.uLanternPos, player.x, player.y - 0.3, player.z);
-  gl.uniform1f(loc.uLanternStrength, state.lanternLit ? 3.2 * flicker : 0.0);
+  gl.uniform1f(loc.uLanternStrength, !onTitle && state.lanternLit ? 3.2 * flicker : 0.0);
 
   const [cartX, cartZ] = toWorld(-6, 110);
   const cartY = getHeight(cartX, cartZ);
