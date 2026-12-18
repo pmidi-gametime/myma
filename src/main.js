@@ -827,17 +827,17 @@ function buildWorldMesh() {
   mb.addBox(canX, canY + 7, canZ, 5.5, 14, 5.5, [0.34, 0.20, 0.12]);
   mb.addPyramid(canX, canY + 12, canZ, 12, 11, 7, [0.16, 0.44, 0.22]);
 
-  // Creative Multi-Scale Groves, Plains Copses, Frostspire Conifers & Desert Palms
-  const canopyGroves = [[66, 48], [94, 58], [122, 46], [78, 94], [108, 76], [134, 88], [88, 128], [128, 130]];
-  for (let i = 0; i < 330; i++) {
+  // Creative Multi-Scale Groves, Plains Copses, Frostspire Conifers & Desert Palms (~3x terrain-aware)
+  const canopyGroves = [[60, 44], [84, 52], [112, 42], [136, 56], [70, 82], [96, 74], [122, 82], [140, 106], [78, 118], [104, 128], [132, 134], [54, 102]];
+  for (let i = 0; i < 700; i++) {
     const g = canopyGroves[i % canopyGroves.length];
     const ang = hash2(i, 19) * Math.PI * 2;
-    const rad = Math.pow(hash2(i, 23), 0.72) * 26;
+    const rad = Math.pow(hash2(i, 23), 0.72) * 28;
     const dx = g[0] + Math.cos(ang) * rad, dz = g[1] + Math.sin(ang) * rad;
     if (dx < 34 || dz < 18 || Math.hypot(dx - 118, dz - 108) < 12 || ringRoadDistD(dx, dz) < 5.0) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
-    const s = 0.65 + Math.pow(hash2(i, 41), 1.35) * 1.95; // 0.65x saplings to 2.6x towering elders
+    const s = 0.60 + Math.pow(hash2(i, 41), 1.35) * 2.0; // 0.6x saplings to 2.6x towering elders
     const tint = (hash2(i, 61) - 0.5) * 0.08;
     const trunkCol = [0.27 + tint * 0.3, 0.17, 0.10];
     const leafCol = [0.13 + tint * 0.5, 0.37 + tint, 0.18 + tint * 0.3];
@@ -849,44 +849,45 @@ function buildWorldMesh() {
       if (s > 1.5) mb.addPyramid(wx, wy + 4.4 * s, wz, 1.9 * s, 3.8 * s, 6, [leafCol[0] + 0.02, leafCol[1] + 0.05, leafCol[2] + 0.02]);
     }
   }
-  // Oakhaven Plains & Border Ridge Copses (varied heights)
-  const plainsCopses = [[-16, 62], [22, 68], [-28, 108], [26, 106], [42, 34], [-48, 72], [44, 96], [-18, 42]];
-  for (let i = 0; i < 210; i++) {
+  // Oakhaven Plains & Border Ridge Copses (520 varied trees hugging hills & edges)
+  const plainsCopses = [[-16, 62], [22, 68], [-28, 108], [26, 106], [42, 34], [-48, 72], [44, 96], [-18, 42], [-66, 98], [-58, 48], [32, 132], [-24, 134], [48, 12], [-44, 124]];
+  for (let i = 0; i < 520; i++) {
     const c = plainsCopses[i % plainsCopses.length];
     const ang = hash2(i, 13) * Math.PI * 2;
-    const rad = Math.pow(hash2(i, 37), 0.7) * 24;
+    const rad = Math.pow(hash2(i, 37), 0.7) * 26;
     const dx = c[0] + Math.cos(ang) * rad, dz = c[1] + Math.sin(ang) * rad;
-    if ((dx > 34 && dz > 16) || (dx > 38 && dz < 32) || dx < -46) continue;
+    if ((dx > 34 && dz > 16) || (dx > 38 && dz < 32) || dx < -68) continue;
     if (Math.hypot(dx, dz) < 33 || Math.hypot(dx + 38, dz - 92) < 14 || ringRoadDistD(dx, dz) < 5.4) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
     if (wy > 28) continue;
-    const s = 0.60 + Math.pow(hash2(i, 53), 1.3) * 1.65;
+    const s = 0.55 + Math.pow(hash2(i, 53), 1.3) * 1.75;
     const tint = (hash2(i, 67) - 0.5) * 0.08;
     mb.addBox(wx, wy + 1.3 * s, wz, 0.62 * s, 2.6 * s, 0.62 * s, [0.30, 0.19, 0.11]);
     mb.addPyramid(wx, wy + 2.3 * s, wz, 2.3 * s, 4.5 * s, 6, [0.16 + tint * 0.4, 0.39 + tint, 0.18]);
   }
-  // Frostspire Alpine Snow-Dusted Conifers
-  for (let i = 0; i < 96; i++) {
-    const dx = -46 + hash2(i, 131) * 92, dz = -138 + hash2(i, 137) * 82;
+  // Frostspire Alpine Snow-Dusted Conifers (240)
+  for (let i = 0; i < 240; i++) {
+    const dx = -52 + hash2(i, 131) * 104, dz = -140 + hash2(i, 137) * 86;
     if (Math.hypot(dx, dz + 118) < 18 || Math.hypot(dx + 32, dz + 106) < 14 || ringRoadDistD(dx, dz) < 5.2) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
-    if (wy < 10 || wy > 36) continue;
-    const s = 0.75 + hash2(i, 149) * 1.35;
+    if (wy < 9 || wy > 38) continue;
+    const s = 0.65 + hash2(i, 149) * 1.5;
     mb.addBox(wx, wy + 1.3 * s, wz, 0.58 * s, 2.6 * s, 0.58 * s, [0.24, 0.18, 0.14]);
     mb.addPyramid(wx, wy + 2.2 * s, wz, 2.1 * s, 4.0 * s, 6, [0.14, 0.30, 0.24]);
     mb.addPyramid(wx, wy + 3.8 * s, wz, 1.4 * s, 2.8 * s, 6, [0.76, 0.84, 0.90]);
   }
-  // Sunreach Oasis Palms
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2 + 0.2;
-    const r = 14 + (i % 3) * 3.5;
+  // Sunreach Oasis Palms & Scrub Trees (80)
+  for (let i = 0; i < 80; i++) {
+    const a = (i / 80) * Math.PI * 2 + 0.2;
+    const r = 13 + (i % 5) * 4.2 + (i > 36 ? 12 : 0);
     const dx = -122 + Math.cos(a) * r, dz = 4 + Math.sin(a) * r;
+    if (Math.hypot(dx + 122, dz - 4) < 13 || ringRoadDistD(dx, dz) < 5.0) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
-    if (wy < 0.8) continue;
-    const s = 1.0 + hash2(i, 163) * 0.9;
+    if (wy < 0.8 || wy > 24) continue;
+    const s = 0.85 + hash2(i, 163) * 1.05;
     mb.addBox(wx, wy + 2.6 * s, wz, 0.45 * s, 5.2 * s, 0.45 * s, [0.48, 0.34, 0.20]);
     mb.addPyramid(wx, wy + 4.8 * s, wz, 2.8 * s, 1.6 * s, 7, [0.24, 0.48, 0.20]);
   }
@@ -945,7 +946,7 @@ function buildFoliageMesh() {
   const VARIETIES = [
     { w: 1.8, h: 1.3, col: [0.22, 0.48, 0.20], em: 0 },    // 0: Oakhaven meadow shrub
     { w: 1.3, h: 1.0, col: [0.58, 0.52, 0.18], em: 0 },    // 1: Golden gorse bush
-    { w: 1.1, h: 0.9, col: [0.76, 0.42, 0.52], em: 0 },    // 2: Wildflower bramble
+    { w: 1.2, h: 1.0, col: [0.64, 0.48, 0.12], em: 0 },    // 2: Dark yellow ochre bramble
     { w: 2.2, h: 2.6, col: [0.16, 0.38, 0.22], em: 0 },    // 3: Young woodland sapling
     { w: 2.4, h: 1.7, col: [0.12, 0.34, 0.16], em: 0 },    // 4: Canopy broad fern
     { w: 1.7, h: 1.4, col: [0.24, 0.52, 0.28], em: 0 },    // 5: Canopy moss shrub
@@ -957,14 +958,14 @@ function buildFoliageMesh() {
     { w: 1.4, h: 1.2, col: [0.64, 0.74, 0.80], em: 0 },    // 11: Frost-dusted alpine scrub
   ];
 
-  for (let i = 0; i < 4560; i++) {
-    const dx = (hash2(i, 401) * 2 - 1) * 144;
-    const dz = (hash2(i, 503) * 2 - 1) * 144;
+  for (let i = 0; i < 9500; i++) {
+    const dx = (hash2(i, 401) * 2 - 1) * 145;
+    const dz = (hash2(i, 503) * 2 - 1) * 145;
     if (Math.hypot(dx, dz) < 27 || ringRoadDistD(dx, dz) < 4.2) continue;
     if (Math.hypot(dx + 122, dz - 4) < 15 || Math.hypot(dx + 32, dz + 106) < 12 || Math.hypot(dx + 38, dz - 92) < 11) continue;
     const [wx, wz] = toWorld(dx, dz);
     const wy = getHeight(wx, wz);
-    if (wy < -0.2) continue;
+    if (wy < -0.2 || wy > 39) continue;
     const { wFrost, wSun, wMire, wCanopy } = getBiomeWeightsD(dx, dz);
     let vIdx = i % 4; // Plains default (0..3)
     if (wFrost > 0.35) vIdx = 10 + (i % 2);
@@ -1132,7 +1133,7 @@ const npcTagEls = NPC_PLACEMENTS.map((npc) => {
 // Player State, Dialogue, Beta Modals, Vendors & Test Bench
 // ---------------------------------------------------------------------------
 const [startX, startZ] = toWorld(0, 117);
-const player = { x: 0, z: 0, y: 2.3, vy: 0, onGround: true, yaw: 0, pitch: -0.02, bob: 0, isNight: true, inCave: true };
+const player = { x: 0, z: 0, y: 2.3, vy: 0, onGround: true, yaw: 0, pitch: -0.02, bob: 0, isNight: true, inCave: true, dayLight: 0.0, dawnTimer: -1, cycleSec: 0 };
 let caveExiting = false;
 let caveMoved = false;
 
@@ -1483,8 +1484,11 @@ function closeDialogue(forceClose = false) {
     state.lanternLit = true;
     lanternBtn.classList.remove("hidden");
     lanternStateEl.textContent = "ON";
-    if (player.isNight) toggleDayNight();
-    toast("Golden dawn breaks over Oakhaven Valley — the Shattered Ring is yours to explore.");
+    player.dawnTimer = 0;
+    player.isNight = false;
+    timeStateEl.textContent = "DAWN";
+    timePhasePill.textContent = "🌅 DAWN";
+    toast("Golden dawn begins to break over Oakhaven Valley — the Shattered Ring is yours to explore.");
   }
   activeDialogRow = null;
   activeDialogNpc = null;
@@ -1598,6 +1602,9 @@ function continueSavedSlot(slot, data) {
     player.vy = 0; player.onGround = true;
     player.yaw = state.player.yaw || 0;
     player.isNight = (state.timeOfDay?.phase || "DAY") === "NIGHT";
+    player.dayLight = player.isNight ? 0.0 : 1.0;
+    player.dawnTimer = -1;
+    player.cycleSec = player.isNight ? 700 : 120;
     timeStateEl.textContent = player.isNight ? "NIGHT" : "DAY";
     timePhasePill.textContent = player.isNight ? "🌙 NIGHT" : "☀️ DAY";
     lanternBtn.classList.toggle("hidden", !state.hasLantern);
@@ -2017,9 +2024,13 @@ window.addEventListener("mousemove", (e) => {
 
 function toggleLantern() { state.lanternLit = !state.lanternLit; lanternStateEl.textContent = state.lanternLit ? "ON" : "OFF"; SoundFX.tick(state.lanternLit ? 620 : 340); }
 function toggleDayNight() {
-  player.isNight = !player.isNight;
-  timeStateEl.textContent = player.isNight ? "NIGHT" : "DAY";
-  timePhasePill.textContent = player.isNight ? "🌙 NIGHT" : "☀️ DAY";
+  const toNight = player.dayLight >= 0.5;
+  player.isNight = toNight;
+  player.dayLight = toNight ? 0.0 : 1.0;
+  player.dawnTimer = -1;
+  player.cycleSec = toNight ? 700 : 120;
+  timeStateEl.textContent = toNight ? "NIGHT" : "DAY";
+  timePhasePill.textContent = toNight ? "🌙 NIGHT" : "☀️ DAY";
 }
 lanternBtn.addEventListener("click", toggleLantern);
 timeBtn.addEventListener("click", toggleDayNight);
@@ -2282,9 +2293,37 @@ function frame(now) {
     updateCompasses(deg, objNav);
   }
 
+  if (!onTitle && !player.inCave && !pauseOpen && !betaModalOpen) {
+    if (player.dawnTimer >= 0) {
+      player.dawnTimer += dt;
+      player.dayLight = Math.min(1.0, player.dawnTimer / 60.0);
+      if (player.dawnTimer >= 60.0) { player.dawnTimer = -1; player.cycleSec = 60.0; }
+    } else if (state.flags.courier_done) {
+      // Automatic 10-min Day (600s) / 5-min Night (300s) cycle
+      player.cycleSec = (player.cycleSec + dt) % 900.0;
+      if (player.cycleSec < 540.0) player.dayLight = 1.0;
+      else if (player.cycleSec < 600.0) player.dayLight = 1.0 - (player.cycleSec - 540.0) / 60.0;
+      else if (player.cycleSec < 840.0) player.dayLight = 0.0;
+      else player.dayLight = (player.cycleSec - 840.0) / 60.0;
+    }
+    player.isNight = player.dayLight < 0.45;
+    if (player.dawnTimer >= 0 || player.cycleSec >= 840.0) {
+      timeStateEl.textContent = "DAWN"; timePhasePill.textContent = "🌅 DAWN";
+    } else if (player.cycleSec >= 540.0 && player.cycleSec < 600.0 && state.flags.courier_done) {
+      timeStateEl.textContent = "DUSK"; timePhasePill.textContent = "🌇 DUSK";
+    } else {
+      timeStateEl.textContent = player.isNight ? "NIGHT" : "DAY";
+      timePhasePill.textContent = player.isNight ? "🌙 NIGHT" : "☀️ DAY";
+    }
+  }
+
   // Render 3D (live orbiting Shattered Ring camera when on Title Screen)
-  const useNight = !onTitle && player.isNight;
-  const fogCol = useNight ? [0.04, 0.07, 0.14] : [0.58, 0.72, 0.86];
+  const dl = onTitle ? 1.0 : player.dayLight;
+  const useNight = dl < 0.45;
+  const warm = Math.sin(dl * Math.PI);
+  const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const baseFog = mix3([0.04, 0.07, 0.14], [0.58, 0.72, 0.86], dl);
+  const fogCol = mix3(baseFog, [0.76, 0.46, 0.30], warm * 0.45);
   gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
@@ -2295,10 +2334,10 @@ function frame(now) {
 
   const titleAngle = now * 0.00011;
   const camX = onTitle ? Math.sin(titleAngle) * 215 : player.x;
-  const camY = onTitle ? 92 : player.y + (settings.headBob && player.onGround ? Math.sin(player.bob) * 0.11 : 0);
+  const camY = onTitle ? 96 : player.y + (settings.headBob && player.onGround ? Math.sin(player.bob) * 0.11 : 0);
   const camZ = onTitle ? Math.cos(titleAngle) * 215 : player.z;
   const camYaw = onTitle ? titleAngle : player.yaw;
-  const camPitch = onTitle ? -0.36 : player.pitch;
+  const camPitch = onTitle ? -0.32 : player.pitch;
 
   // Crosshair m/km distance raymarch
   if (crosshairDist && !onTitle) {
@@ -2323,21 +2362,16 @@ function frame(now) {
   gl.uniformMatrix4fv(loc.uView, false, view);
   gl.uniform3f(loc.uCamPos, camX, camY, camZ);
 
-  if (useNight) {
-    gl.uniform3f(loc.uSunDir, -0.4, 0.65, -0.5);
-    gl.uniform3f(loc.uSunColor, 0.24, 0.32, 0.52);
-    gl.uniform3f(loc.uAmbientSky, 0.18, 0.24, 0.40);
-    gl.uniform3f(loc.uAmbientGround, 0.08, 0.10, 0.14);
-    gl.uniform3f(loc.uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-    gl.uniform1f(loc.uFogDensity, 0.0055);
-  } else {
-    gl.uniform3f(loc.uSunDir, 0.55, 0.78, 0.32);
-    gl.uniform3f(loc.uSunColor, 1.05, 0.96, 0.82);
-    gl.uniform3f(loc.uAmbientSky, 0.42, 0.54, 0.68);
-    gl.uniform3f(loc.uAmbientGround, 0.26, 0.24, 0.18);
-    gl.uniform3f(loc.uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-    gl.uniform1f(loc.uFogDensity, onTitle ? 0.0013 : 0.0032);
-  }
+  const sunDir = mix3([-0.4, 0.65, -0.5], [0.55, 0.78, 0.32], dl);
+  const sunCol = mix3(mix3([0.24, 0.32, 0.52], [1.05, 0.96, 0.82], dl), [1.10, 0.62, 0.34], warm * 0.5);
+  const ambSky = mix3(mix3([0.18, 0.24, 0.40], [0.42, 0.54, 0.68], dl), [0.48, 0.34, 0.34], warm * 0.35);
+  const ambGnd = mix3([0.08, 0.10, 0.14], [0.26, 0.24, 0.18], dl);
+  gl.uniform3f(loc.uSunDir, sunDir[0], sunDir[1], sunDir[2]);
+  gl.uniform3f(loc.uSunColor, sunCol[0], sunCol[1], sunCol[2]);
+  gl.uniform3f(loc.uAmbientSky, ambSky[0], ambSky[1], ambSky[2]);
+  gl.uniform3f(loc.uAmbientGround, ambGnd[0], ambGnd[1], ambGnd[2]);
+  gl.uniform3f(loc.uFogColor, fogCol[0], fogCol[1], fogCol[2]);
+  gl.uniform1f(loc.uFogDensity, onTitle ? 0.0013 : (0.0055 + (0.0032 - 0.0055) * dl));
 
   const flicker = 1 + Math.sin(now * 0.013) * 0.1 + Math.sin(now * 0.029) * 0.06;
   gl.uniform3f(loc.uLanternPos, player.x, player.y - 0.3, player.z);
