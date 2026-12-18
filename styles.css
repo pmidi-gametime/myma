@@ -319,7 +319,7 @@ html, body {
   color: rgba(236, 242, 250, 0.88); text-shadow: 0 1px 3px rgba(0,0,0,0.95);
   margin-top: 2px; white-space: nowrap;
 }
-.compass-icon.solid.mission .compass-glyph { color: #ffd966; }
+.compass-icon.solid.mission .compass-glyph { color: #ffd966; font-size: 34px; filter: drop-shadow(0 0 6px rgba(255, 217, 102, 0.75)); }
 .compass-icon.solid.waypoint .compass-glyph { color: #7ae6ff; }
 .compass-icon.solid.village .compass-glyph { color: #b6f2a6; }
 .compass-icon.solid.npc .compass-glyph { color: #ffe082; }

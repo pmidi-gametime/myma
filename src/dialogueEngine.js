@@ -127,7 +127,7 @@ export function applyScriptEffects(effectsRaw, state, npcId, quests) {
     const qid = m[1];
     if (!state.activeQuests.includes(qid) && !state.completedQuests.includes(qid)) {
       state.activeQuests.push(qid);
-      if (!state.trackedQuest) state.trackedQuest = qid;
+      state.trackedQuest = qid;
       const q = quests.find((x) => x.id === qid);
       logs.push(`Mission Accepted: ${q ? q.title : qid}`);
     }

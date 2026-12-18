@@ -250,8 +250,8 @@ function getHeight(wx, wz) {
 
   if (wMire > 0) {
     const islet = smoothNoise(x * 0.08 + 3, z * 0.08 - 2);
-    const basin = -3.8 + (islet > 0.68 ? (islet - 0.68) * 12 : 0);
-    h = h * (1 - wMire * 0.9) + basin * (wMire * 0.9);
+    const basin = -0.55 + (islet > 0.65 ? (islet - 0.65) * 6 : 0);
+    h = h * (1 - wMire * 0.92) + basin * (wMire * 0.92);
   }
   if (wCanopy > 0) h += wCanopy * (7.5 + fbm(x * 0.03 + 5, z * 0.03 + 5, 3) * 6.5);
 
@@ -437,9 +437,9 @@ const NPC_PLACEMENTS = [
   { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.72, 0.48, 0.14], skin: [0.58, 0.40, 0.24], hairCol: [0.16, 0.12, 0.10], eyeCol: [0.90, 0.70, 0.22], head: "turban", prop: "staff",   trait: "monocle_goatee" },
   { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache" },
   { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil" },
-  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", deckY: 1.85, trait: "freckles" },
-  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.86, 0.82, 0.66], hairCol: [0.32, 0.30, 0.22], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   deckY: 1.85, trait: "goggles" },
-  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.88, 0.82, 0.80], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   deckY: 1.85, trait: "dark_kohl" },
+  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", trait: "freckles" },
+  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.86, 0.82, 0.66], hairCol: [0.32, 0.30, 0.22], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   trait: "goggles" },
+  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.88, 0.82, 0.80], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   trait: "dark_kohl" },
   { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.20, 0.50, 0.24], skin: [0.32, 0.20, 0.14], hairCol: [0.16, 0.14, 0.12], eyeCol: [0.94, 0.78, 0.24], head: "crown",  prop: "staff",   trait: "gold_rune" },
   { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.24, 0.42, 0.20], skin: [0.70, 0.48, 0.36], hairCol: [0.34, 0.20, 0.12], eyeCol: [0.32, 0.68, 0.28], head: "hood",   prop: "spear",   trait: "war_paint" },
   { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.36, 0.20, 0.48], skin: [0.28, 0.18, 0.14], hairCol: [0.10, 0.08, 0.12], eyeCol: [0.78, 0.56, 0.98], head: "hood",   prop: "lantern", trait: "silver_scar" },
@@ -563,7 +563,7 @@ const BACKGROUND_NPCS = (() => {
   addCluster(14, 0, 80, 14, 24, "OAKHAVEN VILLAGER");
   addCluster(10, 0, -114, 12, 20, "FROSTSPIRE TOWNSPERSON");
   addCluster(12, -112, -14, 13, 22, "SUNREACH CITIZEN");
-  addCluster(6, 98, -20, 6, 9, "MIREHOLLOW BOGFOLK", 1.85);
+  addCluster(6, 98, -20, 10, 16, "MIREHOLLOW BOGFOLK");
   addCluster(4, 62, -10, 6, 12, "MIREHOLLOW BOGFOLK");
   addCluster(10, 112, 102, 13, 22, "CANOPY FORAGER");
   // Countryside & Ring Road roamers across the Shattered Ring
@@ -847,21 +847,23 @@ function buildWorldMesh() {
   mb.addBox(sunX, sunY + 3.5, sunZ, 11, 5.5, 11, [0.86, 0.74, 0.54]);
   mb.addPyramid(sunX, sunY + 6.2, sunZ, 7.0, 4.2, 8, [0.24, 0.68, 0.72], 0.15);
 
-  const mirDeckY = 1.65;
+  // Grounded Mirehollow Boardwalk, Huts & Monolith
   for (let bx = 64; bx <= 116; bx += 3) {
     const bz = -20 + Math.sin(bx * 0.12) * 6;
     const [wx, wz] = toWorld(bx, bz);
-    mb.addBox(wx, mirDeckY, wz, 7.2, 0.45, 4.4, [0.45, 0.31, 0.19]);
-    mb.addBox(wx, mirDeckY - 2.0, wz, 0.55, 3.8, 0.55, [0.28, 0.19, 0.12]);
+    const bY = getHeight(wx, wz) + 0.18;
+    mb.addBox(wx, bY, wz, 7.2, 0.32, 4.4, [0.45, 0.31, 0.19]);
   }
   for (const [hx, hz, w, d] of [[116, -24, 14, 11], [124, -34, 9, 8], [84, -16, 8, 7]]) {
     const [wx, wz] = toWorld(hx, hz);
-    mb.addBox(wx, mirDeckY, wz, w, 0.5, d, [0.46, 0.32, 0.19]);
-    mb.addBox(wx, mirDeckY + 2.4, wz, w * 0.62, 4.2, d * 0.62, [0.36, 0.32, 0.22]);
-    mb.addPyramid(wx, mirDeckY + 4.5, wz, w * 0.5, 3.0, 4, [0.28, 0.34, 0.20]);
+    const hy = getHeight(wx, wz);
+    mb.addBox(wx, hy + 0.25, wz, w, 0.5, d, [0.46, 0.32, 0.19]);
+    mb.addBox(wx, hy + 2.4, wz, w * 0.62, 4.2, d * 0.62, [0.36, 0.32, 0.22]);
+    mb.addPyramid(wx, hy + 4.5, wz, w * 0.5, 3.0, 4, [0.28, 0.34, 0.20]);
   }
   const [monX, monZ] = toWorld(126, -58);
-  mb.addBox(monX, mirDeckY + 3.5, monZ, 2.4, 8.0, 2.4, [0.28, 0.88, 0.84], 0.85);
+  const monY = getHeight(monX, monZ);
+  mb.addBox(monX, monY + 4.0, monZ, 2.4, 8.0, 2.4, [0.28, 0.88, 0.84], 0.85);
 
   for (let i = 0; i < 64; i++) {
     const mx = 56 + hash2(i, 71) * 92, mz = -142 + hash2(i, 83) * 168;
@@ -869,7 +871,7 @@ function buildWorldMesh() {
     if (Math.abs(mz - (-20 + Math.sin(mx * 0.12) * 6)) < 5 && mx >= 62 && mx <= 120) continue;
     if (mx < 70 && mz < -46) continue;
     const [wx, wz] = toWorld(mx, mz);
-    addMangroveTree(mb, wx, -1.0, wz, 1.1 + hash2(i, 91) * 0.7);
+    addMangroveTree(mb, wx, getHeight(wx, wz) - 0.15, wz, 1.1 + hash2(i, 91) * 0.7);
   }
 
   const craterFloorY = getHeight(0, 0), hengeR = 23;
@@ -1072,17 +1074,27 @@ const SoundFX = (() => {
   }
   return {
     wake() { ensure(); },
-    footstep(jog) {
+    footstep(jog, inSwamp = false) {
       const c = ensure(); if (!c) return;
       const now = c.currentTime;
       const osc = c.createOscillator(), g = c.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(jog ? 105 : 88, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.07);
+      osc.frequency.setValueAtTime(inSwamp ? 72 : (jog ? 105 : 88), now);
+      osc.frequency.exponentialRampToValueAtTime(inSwamp ? 28 : 38, now + 0.09);
       g.gain.setValueAtTime(jog ? 0.065 : 0.045, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
       osc.connect(g).connect(c.destination);
-      osc.start(now); osc.stop(now + 0.085);
+      osc.start(now); osc.stop(now + 0.11);
+      if (inSwamp) {
+        const nb = c.createBuffer(1, Math.floor(c.sampleRate * 0.11), c.sampleRate);
+        const d = nb.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = c.createBufferSource(); src.buffer = nb;
+        const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 680; bp.Q.value = 1.6;
+        const sg = c.createGain(); sg.gain.setValueAtTime(0.09, now); sg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        src.connect(bp).connect(sg).connect(c.destination);
+        src.start(now);
+      }
     },
     chime(freq = 540, dur = 0.22) {
       const c = ensure(); if (!c) return;
@@ -1164,6 +1176,15 @@ const CRITTERS = (() => {
     const c = i % 3 === 0 ? [0, 82] : i % 3 === 1 ? [98, 92] : [92, -20];
     const [wx, wz] = toWorld(c[0] + (hash2(i, 761) * 2 - 1) * 44, c[1] + (hash2(i, 769) * 2 - 1) * 44);
     list.push({ type: "firefly", wx, wy: Math.max(0.5, getHeight(wx, wz)), wz, phase: hash2(i, 773) * 6.28, col: i % 2 ? [0.98, 0.92, 0.36] : [0.58, 1.0, 0.45] });
+  }
+  for (let i = 0; i < 12; i++) {
+    const dx = 60 + hash2(i, 809) * 78, dz = -105 + hash2(i, 811) * 118;
+    const [wx, wz] = toWorld(dx, dz);
+    list.push({
+      type: "gator", wx, wy: getHeight(wx, wz), wz,
+      homeX: wx, homeZ: wz, wanderR: 26, targetX: wx, targetZ: wz,
+      yaw: hash2(i, 821) * 6.28, wait: hash2(i, 823) * 2.5, walkPhase: 0, speed: 2.1,
+    });
   }
   return list;
 })();
@@ -1959,7 +1980,21 @@ function updateCompasses(playerDeg, objNav) {
   }
 
   const markers = [];
-  if (objNav) {
+  if (state.activeQuests.length > 0) {
+    for (const qId of state.activeQuests) {
+      const q = QUESTS.find((x) => x.id === qId);
+      const obj = QUEST_OBJECTIVES.find((o) => o.questId === qId);
+      if (!q || !obj) continue;
+      if (state.flags[`${q.giver}_quest_ready`]) {
+        const giverNpc = NPC_PLACEMENTS.find((n) => n.id === q.giver);
+        if (giverNpc) {
+          markers.push({ glyph: "★", label: `Return to ${giverNpc.name}`, wx: giverNpc.wx, wz: giverNpc.wz, cls: "solid mission", clamp: true });
+          continue;
+        }
+      }
+      markers.push({ glyph: "★", label: `${q.title}: ${obj.label}`, wx: obj.wx, wz: obj.wz, cls: "solid mission", clamp: true });
+    }
+  } else if (objNav) {
     markers.push({
       glyph: "★", label: objNav.label, wx: objNav.wx, wz: objNav.wz,
       cls: "solid mission", clamp: true,
@@ -2343,7 +2378,8 @@ function frame(now) {
       const prevBob = player.bob;
       player.bob += dt * (keys[settings.keys.jog] ? 13 : 9);
       if (player.onGround && Math.floor(prevBob / Math.PI) !== Math.floor(player.bob / Math.PI)) {
-        SoundFX.footstep(Boolean(keys[settings.keys.jog]));
+        const stB = getBiomeWeightsD(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
+        SoundFX.footstep(Boolean(keys[settings.keys.jog]), stB.wMire > 0.35);
       }
     }
   }
@@ -2611,7 +2647,19 @@ function frame(now) {
   // Ambient Wildlife (Butterflies, Frogs, Foxes by Day; Fireflies at Night)
   const tSec = now * 0.001;
   for (const c of CRITTERS) {
-    if (c.type === "firefly") {
+    if (c.type === "gator") {
+      if (canWander) updateWanderer(c, dt, false);
+      if (Math.hypot(camX - c.wx, camZ - c.wz) > 110) continue;
+      const cos = Math.cos(c.yaw), sin = Math.sin(c.yaw);
+      const gbox = (lx, ly, lz, sx, sy, sz, col, em = 0) => dyn.addBox(c.wx + lx * cos + lz * sin, c.wy + ly, c.wz - lx * sin + lz * cos, sx, sy, sz, col, em, -c.yaw);
+      const sway = Math.sin(c.walkPhase) * 0.14;
+      gbox(0, 0.24, 0, 0.72, 0.28, 1.55, [0.16, 0.26, 0.14]);              // torso
+      gbox(0, 0.40, 0.05, 0.36, 0.10, 1.25, [0.12, 0.20, 0.10]);           // ridged spine
+      gbox(0, 0.24, 1.15, 0.46, 0.20, 0.85, [0.17, 0.27, 0.15]);           // snout
+      gbox(-0.15, 0.37, 0.82, 0.09, 0.07, 0.09, [0.96, 0.84, 0.22], 0.45); // left eye
+      gbox(0.15, 0.37, 0.82, 0.09, 0.07, 0.09, [0.96, 0.84, 0.22], 0.45);  // right eye
+      gbox(sway, 0.19, -1.25, 0.34, 0.18, 1.25, [0.15, 0.24, 0.13]);       // swinging tail
+    } else if (c.type === "firefly") {
       if (!useNight) continue;
       const fx = c.wx + Math.sin(tSec * 0.9 + c.phase) * 2.4;
       const fz = c.wz + Math.cos(tSec * 0.7 + c.phase * 1.3) * 2.4;
