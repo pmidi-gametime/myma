@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MYMA — 3D Playable Beta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+  <div id="npcLabelLayer" class="npc-label-layer"></div>
+
+  <!-- Start Overlay -->
+  <div id="startOverlay" class="start-overlay">
+    <div class="start-card">
+      <div class="eyebrow">PACT OF THE FIVE HEARTHS &bull; PLAYABLE STORY BETA</div>
+      <h1>MYMA 3D</h1>
+      <p>Full-scale walkable Shattered Ring with all 15 quests, 188 scripted dialogues, 5 vendors, item-gated paths, and Great Conduit Beta Finale.</p>
+      <div class="start-actions">
+        <button id="enterWorldBtn" class="start-btn">Enter Shattered Ring (Full Run) &blacktriangleright;</button>
+        <button id="continueRunBtn" class="hud-btn hidden">Continue Saved Run &blacktriangleright;</button>
+        <button id="openTestBenchBtn" class="hud-btn test-btn">&#129514; Quest &amp; Dialog Test Bench</button>
+      </div>
+      <div class="start-hint">WASD Move &bull; Mouse Look &bull; Right-Click / E Interact &bull; Shift Jog &bull; L Lantern &bull; T Day/Night &bull; Esc Menu</div>
+    </div>
+  </div>
+
+  <!-- Title Quest & Dialog Test Bench Modal -->
+  <div id="testBenchModal" class="modal-backdrop hidden">
+    <div class="pause-card test-card">
+      <div class="pause-header">
+        <div class="side-title">&#129514; QUEST &amp; DIALOG TEST BENCH (JUMP TO ANY CONTENT)</div>
+        <button id="closeTestBenchBtn" class="hud-btn">&times; Back</button>
+      </div>
+      <p class="side-note">Select any quest, assassination, or scene to auto-equip required gear, set context flags, and teleport directly to the action.</p>
+      <div id="testBenchGrid" class="test-bench-grid"></div>
+    </div>
+  </div>
+
+  <!-- In-World HUD -->
+  <div id="hud" class="hud">
+    <div class="hud-top-left">
+      <div class="panel compass-panel">
+        <div class="compass-header">
+          <span class="compass-label">WAYFINDER'S COMPASS</span>
+          <span id="headingReadout" class="heading-pill">N 0&deg;</span>
+        </div>
+        <div id="compassTarget" class="compass-target">Speak to Dying Pact Courier &bull; 18m</div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="panel status-panel">
+        <div id="regionName" class="region-name">OAKHAVEN PLAINS</div>
+        <div class="status-sub">
+          <span id="timePhasePill">&#127769; NIGHT</span>
+          <span id="altitudeReadout">Elev 5m</span>
+          <span id="silverReadout" class="silver-pill">0 Silver</span>
+          <span id="progressReadout" class="progress-pill">0/5 Quests</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="crosshair"></div>
+    <div id="interactPrompt" class="interact-prompt hidden">[E / Right-Click] Interact</div>
+
+    <div class="hud-bottom-left">
+      <button id="lanternBtn" class="panel pill-btn"><span class="keycap" id="hudKeyLantern">L</span> Lantern: <strong id="lanternState">ON</strong></button>
+      <button id="timeBtn" class="panel pill-btn"><span class="keycap" id="hudKeyTime">T</span> <strong id="timeState">NIGHT</strong></button>
+      <button id="menuBtn" class="panel pill-btn"><span class="keycap" id="hudKeyMenu">Esc</span> Menu / Map / Missions</button>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div id="controlsLegend" class="panel controls-legend"></div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+  </div>
+
+  <!-- Lower-Third Myma Dialogue Overlay -->
+  <div id="dialogueOverlay" class="dialogue-overlay hidden">
+    <div class="dialogue-frame">
+      <div id="dlgNameplate" class="nameplate">NPC</div>
+      <div id="dlgText" class="dlg-text"></div>
+      <div id="dlgChoices" class="dlg-choices"></div>
+      <div id="dlgContinue" class="dlg-continue hidden">[Space / Click] Continue &blacktriangleright;</div>
+    </div>
+  </div>
+
+  <!-- Reusable Beta Objective / Vendor Shop / Beta Finale Modal -->
+  <div id="betaModal" class="modal-backdrop hidden">
+    <div class="pause-card beta-card">
+      <div class="pause-header">
+        <div id="betaTitle" class="side-title">BETA ACTION</div>
+        <button id="betaCloseBtn" class="hud-btn">&times; Close [Esc]</button>
+      </div>
+      <div id="betaBody" class="beta-body"></div>
+      <div id="betaActions" class="beta-actions"></div>
+    </div>
+  </div>
+
+  <!-- Unified 5-Tab Pause / Map / Missions / Contacts / Pack / Settings Menu -->
+  <div id="pauseOverlay" class="modal-backdrop hidden">
+    <div class="pause-card">
+      <div class="pause-header">
+        <div class="pause-tabs">
+          <button class="pause-tab-btn active" data-tab="map">&#128506; Map</button>
+          <button class="pause-tab-btn" data-tab="missions">&#128220; Missions [J]</button>
+          <button class="pause-tab-btn" data-tab="contacts">&#128101; Contacts</button>
+          <button class="pause-tab-btn" data-tab="pack">&#127890; Pack [I]</button>
+          <button class="pause-tab-btn" data-tab="settings">&#9881; Settings</button>
+        </div>
+        <button id="pauseCloseBtn" class="hud-btn">&times; Resume [Esc]</button>
+      </div>
+
+      <!-- Tab 1: Map & Fast Travel -->
+      <div id="pane-map" class="pause-pane map-pane">
+        <canvas id="miniMapCanvas" width="430" height="430"></canvas>
+        <div class="map-sidebar">
+          <div class="side-title">FAST TRAVEL</div>
+          <p class="side-note">Gold = NPCs &bull; Cyan Diamond = Tracked Objective / Finale.</p>
+          <div id="fastTravelList" class="ft-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Missions -->
+      <div id="pane-missions" class="pause-pane hidden">
+        <div id="missionsSummary" class="side-note"></div>
+        <div id="missionsList" class="missions-list"></div>
+      </div>
+
+      <!-- Tab 3: Contacts -->
+      <div id="pane-contacts" class="pause-pane hidden">
+        <div id="contactsGrid" class="contacts-grid"></div>
+      </div>
+
+      <!-- Tab 4: Pack -->
+      <div id="pane-pack" class="pause-pane hidden">
+        <div id="packSummary" class="side-note"></div>
+        <div id="packList" class="contacts-grid"></div>
+      </div>
+
+      <!-- Tab 5: Settings & Controls -->
+      <div id="pane-settings" class="pause-pane settings-pane hidden">
+        <div class="settings-col">
+          <div class="side-title">CAMERA &amp; VIEW</div>
+          <label class="setting-row">
+            <span>Invert Y-Axis</span>
+            <button id="invertYBtn" class="toggle-btn">OFF</button>
+          </label>
+          <label class="setting-row">
+            <span>Head-Bob</span>
+            <button id="headBobBtn" class="toggle-btn active">ON</button>
+          </label>
+          <label class="setting-slider">
+            <span>Mouse Sensitivity <strong id="sensVal">1.0&times;</strong></span>
+            <input id="sensSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+          </label>
+          <label class="setting-slider">
+            <span>Field of View (FOV) <strong id="fovVal">68&deg;</strong></span>
+            <input id="fovSlider" type="range" min="55" max="95" step="1" value="68" />
+          </label>
+          <div class="setting-note">Right-Click is always bound to Interact / Talk in addition to your keyboard Interact key.</div>
+        </div>
+        <div class="settings-col">
+          <div class="side-title-row">
+            <span class="side-title">KEYBINDINGS</span>
+            <button id="resetKeysBtn" class="hud-btn">Reset Defaults</button>
+          </div>
+          <div id="keybindList" class="keybind-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js?v=3"></script>
+</body>
+</html>

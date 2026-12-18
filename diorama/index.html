@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MYMA — 3D Shattered Ring Map Diorama</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="dioramaCanvas"></canvas>
+  <div id="labelLayer" class="label-layer"></div>
+
+  <div class="hud">
+    <!-- Top-Left Title & Controls -->
+    <div class="panel top-left">
+      <div class="eyebrow">PHASE 1 TERRAIN &amp; BIOME REVIEW</div>
+      <h1>MYMA — SHATTERED RING DIORAMA</h1>
+      <div class="hint">Left-Drag: Spin / Tilt &bull; Scroll: Zoom &bull; Right-Drag or WASD: Pan</div>
+    </div>
+
+    <!-- Left Biome Focus Presets -->
+    <div class="panel left-presets">
+      <div class="section-title">CAMERA FOCUS</div>
+      <button class="preset-btn active" data-preset="full">Full Shattered Ring</button>
+      <button class="preset-btn" data-preset="oakhaven">Oakhaven (Plains)</button>
+      <button class="preset-btn" data-preset="frostspire">Frostspire (Mountains)</button>
+      <button class="preset-btn" data-preset="sunreach">Sunreach (Desert)</button>
+      <button class="preset-btn" data-preset="mirehollow">Mirehollow (Swamp)</button>
+      <button class="preset-btn" data-preset="canopy">Verdant Canopy (Forest)</button>
+      <button class="preset-btn" data-preset="conduit">Great Conduit Crater</button>
+      <button class="preset-btn accent-btn" data-preset="eye">Myma Eye-Level (Oakhaven)</button>
+    </div>
+
+    <!-- Top-Right Tuning & Legend -->
+    <div class="panel right-controls">
+      <div class="section-title">TERRAIN &amp; WATER TUNING</div>
+
+      <label class="slider-row">
+        <span>Elevation Scale <strong id="elevVal">1.0&times;</strong></span>
+        <input id="elevSlider" type="range" min="0.5" max="1.8" step="0.05" value="1.0" />
+      </label>
+
+      <label class="slider-row">
+        <span>Lake / Swamp Offset <strong id="waterVal">0.0m</strong></span>
+        <input id="waterSlider" type="range" min="-1.5" max="1.5" step="0.1" value="0.0" />
+      </label>
+
+      <div class="toggle-grid">
+        <button id="spinBtn" class="toggle-btn active">Auto-Spin: ON</button>
+        <button id="labelsBtn" class="toggle-btn active">Labels: ON</button>
+        <button id="timeBtn" class="toggle-btn">Daylight</button>
+        <button id="heatmapBtn" class="toggle-btn">Elev Heatmap: OFF</button>
+      </div>
+
+      <div class="section-title legend-title">BIOME &amp; TERRAIN KEY</div>
+      <div class="legend-grid">
+        <div><span class="swatch" style="background:#6d9444"></span>Oakhaven Plains</div>
+        <div><span class="swatch" style="background:#e3ecf5"></span>Frostspire Peaks</div>
+        <div><span class="swatch" style="background:#c47a47"></span>Sunreach Mesas</div>
+        <div><span class="swatch" style="background:#265947"></span>Mirehollow Bog</div>
+        <div><span class="swatch" style="background:#275c2e"></span>Verdant Canopy</div>
+        <div><span class="swatch" style="background:#42d4eb"></span>Great Conduit</div>
+        <div><span class="swatch" style="background:#967448"></span>Ring Road</div>
+        <div><span class="swatch" style="background:#2580a6"></span>River / Water</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="main.js?v=4"></script>
+</body>
+</html>

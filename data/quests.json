@@ -1,0 +1,137 @@
+[
+  {
+    "id": "ledger_of_oaths",
+    "title": "Ledger of Oaths",
+    "giver": "maren",
+    "giverName": "Elder Maren",
+    "objective": "Recover the intact original Pact Seal from the Ruined Border Shrine.",
+    "targetScene": "BG_OAK_08",
+    "trajectory": "iron_pact"
+  },
+  {
+    "id": "unmarked_crates",
+    "title": "Unmarked Crates",
+    "giver": "bramwell",
+    "giverName": "Bramwell",
+    "objective": "Smuggle 3 sealed crates to Tariq in Sunreach Bazaar past Rowan's patrol.",
+    "targetScene": "BG_CAN_02",
+    "trajectory": "shadow_syndicate"
+  },
+  {
+    "id": "silent_stones",
+    "title": "Silent Stones",
+    "giver": "lina",
+    "giverName": "Lina",
+    "objective": "Plant 3 resonance tuning forks at hidden monoliths undetected.",
+    "targetScene": "BG_CON_01",
+    "trajectory": "hidden_balance"
+  },
+  {
+    "id": "ember_tithe",
+    "title": "Ember Tithe",
+    "giver": "kael",
+    "giverName": "Commander Kael",
+    "objective": "Seize Ancient Heartwood from Verdant Canopy border outposts.",
+    "targetScene": "BG_CAN_01",
+    "trajectory": "iron_pact"
+  },
+  {
+    "id": "cold_iron_warm_gold",
+    "title": "Cold Iron, Warm Gold",
+    "giver": "orin",
+    "giverName": "Orin",
+    "objective": "Smuggle 3 Hearthstone cores to Bramwell past Kael's pass.",
+    "targetScene": "BG_FRO_02",
+    "trajectory": "shadow_syndicate"
+  },
+  {
+    "id": "thaws_warning",
+    "title": "Thaw's Warning",
+    "giver": "freya",
+    "giverName": "Freya",
+    "objective": "Deliver the living First-Melt Vial to Elder Yara intact.",
+    "targetScene": "BG_CAN_07",
+    "trajectory": "sealed_roots"
+  },
+  {
+    "id": "dry_bargain",
+    "title": "Dry Bargain",
+    "giver": "zahir",
+    "giverName": "Vizier Zahir",
+    "objective": "Shut down Plains well-taps and deliver Zahir's ultimatum to Maren.",
+    "targetScene": "BG_OAK_09",
+    "trajectory": "iron_pact"
+  },
+  {
+    "id": "borrowed_ledger",
+    "title": "Borrowed Ledger",
+    "giver": "tariq",
+    "giverName": "Tariq",
+    "objective": "Steal Zahir's private water-rationing ledger from his study undetected.",
+    "targetScene": "BG_SUN_05",
+    "trajectory": "shadow_syndicate"
+  },
+  {
+    "id": "sunken_valve",
+    "title": "Sunken Valve",
+    "giver": "nadia",
+    "giverName": "Nadia",
+    "objective": "Dive the flooded lower aqueduct vault to open the ancient overflow valve.",
+    "targetScene": "BG_SUN_07",
+    "trajectory": "hidden_balance"
+  },
+  {
+    "id": "ashes_of_the_pact",
+    "title": "Ashes of the Pact",
+    "giver": "vespera",
+    "giverName": "Vespera",
+    "objective": "Burn the original Pact Seal at the Ruined Border Shrine.",
+    "targetScene": "BG_OAK_08",
+    "trajectory": "wild_rebirth"
+  },
+  {
+    "id": "bitter_harvest",
+    "title": "Bitter Harvest",
+    "giver": "gideon",
+    "giverName": "Gideon",
+    "objective": "Harvest Night-Blooms from the Sacred Grove in Verdant Canopy.",
+    "targetScene": "BG_CAN_05",
+    "trajectory": "shadow_syndicate"
+  },
+  {
+    "id": "spore_bridge",
+    "title": "Spore Bridge",
+    "giver": "tamsin",
+    "giverName": "Tamsin",
+    "objective": "Smuggle untainted purification spores to Lina and Elder Yara.",
+    "targetScene": "BG_MIR_08",
+    "trajectory": "hidden_balance"
+  },
+  {
+    "id": "root_wake",
+    "title": "Root-Wake",
+    "giver": "yara",
+    "giverName": "Elder Yara",
+    "objective": "Complete the Root-Wake ritual at all 3 border groves.",
+    "targetScene": "BG_CAN_06",
+    "trajectory": "sealed_roots"
+  },
+  {
+    "id": "ambush_at_ridge",
+    "title": "Ambush at the Ridge",
+    "giver": "rowan",
+    "giverName": "Rowan",
+    "objective": "Intercept Bramwell's caravan on the Forest-Plains ridge.",
+    "targetScene": "BG_CAN_02",
+    "trajectory": "sealed_roots"
+  },
+  {
+    "id": "break_the_cage",
+    "title": "Break the Cage",
+    "giver": "sable",
+    "giverName": "Sable",
+    "objective": "Steal the Heartwood Key from Yara's sanctum and scatter seeds.",
+    "targetScene": "BG_CAN_07",
+    "trajectory": "wild_rebirth"
+  }
+]

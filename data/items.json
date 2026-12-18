@@ -1,0 +1,109 @@
+{
+  "wayfinders_lantern": {
+    "id": "wayfinders_lantern",
+    "name": "Wayfinder's Lantern",
+    "category": "Tool",
+    "price": 0,
+    "desc": "Toggle [F] at night. Illuminates the dark; extinguish for stealth."
+  },
+  "lockpick_kit": {
+    "id": "lockpick_kit",
+    "name": "Lockpick Kit",
+    "category": "Traversal",
+    "price": 60,
+    "vendor": "tariq_bazaar",
+    "desc": "Opens locked Granary vaults and guarantees clean cell escapes."
+  },
+  "ice_crampons": {
+    "id": "ice_crampons",
+    "name": "Ice Crampons & Thermal Cloak",
+    "category": "Traversal",
+    "price": 85,
+    "vendor": "orin_forge",
+    "desc": "Crosses slick glacial ledges to Freya's Frozen Altar."
+  },
+  "diving_respirator": {
+    "id": "diving_respirator",
+    "name": "Brass Diving Respirator",
+    "category": "Traversal",
+    "price": 90,
+    "vendor": "tariq_bazaar",
+    "desc": "Descends into the flooded lower aqueduct vaults beneath Sunreach."
+  },
+  "spore_filter_mask": {
+    "id": "spore_filter_mask",
+    "name": "Spore-Filter Mask",
+    "category": "Traversal",
+    "price": 75,
+    "vendor": "gideon_alchemy",
+    "desc": "Protects lungs through Mirehollow's toxic spore-mist crossings."
+  },
+  "briar_shears": {
+    "id": "briar_shears",
+    "name": "Briar-Shears",
+    "category": "Traversal",
+    "price": 80,
+    "vendor": "sable_rebel",
+    "desc": "Cuts living thorn-barriers in Verdant Canopy."
+  },
+  "silver_tongued_signet": {
+    "id": "silver_tongued_signet",
+    "name": "Silver-Tongued Signet",
+    "category": "Persuasion",
+    "price": 110,
+    "vendor": "zahir_ministerial",
+    "desc": "Passes high-stakes aristocratic persuasion checks."
+  },
+  "smugglers_cipher_coin": {
+    "id": "smugglers_cipher_coin",
+    "name": "Smuggler's Cipher Coin",
+    "category": "Persuasion",
+    "price": 70,
+    "vendor": "tariq_bazaar",
+    "desc": "Halves guard bribes and unlocks underworld discounts."
+  },
+  "surveyors_loupe": {
+    "id": "surveyors_loupe",
+    "name": "Surveyor's Loupe",
+    "category": "Utility",
+    "price": 65,
+    "vendor": "orin_forge",
+    "desc": "Reveals hidden [LEVERAGE] clues and secrets."
+  },
+  "maren_private_ledger": {
+    "id": "maren_private_ledger",
+    "name": "Maren's Private Ledger",
+    "category": "Leverage",
+    "price": 0,
+    "desc": "Proof Elder Maren is short 400 bushels of grain."
+  },
+  "zahir_water_ledger": {
+    "id": "zahir_water_ledger",
+    "name": "Zahir's Water Ledger",
+    "category": "Leverage",
+    "price": 0,
+    "desc": "Bribe & rationing records proving the Pact leaders rigged the Uncoupling."
+  },
+  "leyline_readings": {
+    "id": "leyline_readings",
+    "name": "Lina's Leyline Readings",
+    "category": "Leverage",
+    "price": 0,
+    "desc": "Resonance proof that the Great Conduit can be restored."
+  },
+  "pact_seal": {
+    "id": "pact_seal",
+    "name": "Original Pact Seal",
+    "category": "Leverage",
+    "price": 0,
+    "desc": "The founding brass-and-crystal seal of the Five Hearths."
+  },
+  "gideon_neurotoxin": {
+    "id": "gideon_neurotoxin",
+    "name": "Gideon's Neurotoxin",
+    "category": "Contraband",
+    "price": 120,
+    "vendor": "gideon_alchemy",
+    "desc": "Odorless paralytic toxin."
+  }
+}

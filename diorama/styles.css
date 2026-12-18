@@ -1,0 +1,240 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1018;
+  color: #f4ebd9;
+  font-family: "Crimson Pro", Georgia, serif;
+  user-select: none;
+}
+
+#dioramaCanvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: grab;
+}
+
+#dioramaCanvas:active {
+  cursor: grabbing;
+}
+
+.label-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(12, 18, 28, 0.88);
+  border: 1px solid #c9a45c;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  color: #f7e4b4;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+
+.map-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #c9a45c;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.panel {
+  pointer-events: auto;
+  background: rgba(13, 19, 30, 0.88);
+  border: 1.5px solid #b59254;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  padding: 12px 15px;
+}
+
+.top-left {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+.eyebrow {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  color: #7ae6ff;
+  margin-bottom: 3px;
+}
+
+.top-left h1 {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 1.1px;
+  color: #f8e2b0;
+}
+
+.hint {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #bdcadc;
+}
+
+.left-presets {
+  position: absolute;
+  top: 112px;
+  left: 14px;
+  width: 215px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-title {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  color: #d9b878;
+  margin-bottom: 4px;
+}
+
+.preset-btn {
+  text-align: left;
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 15px;
+  color: #ede3cf;
+  background: rgba(24, 34, 50, 0.85);
+  border: 1px solid #594c36;
+  border-radius: 5px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.preset-btn:hover {
+  border-color: #e4c17a;
+  background: rgba(36, 50, 72, 0.95);
+}
+
+.preset-btn.active {
+  border-color: #f3d286;
+  background: rgba(54, 68, 92, 0.95);
+  color: #fff2cc;
+  font-weight: 700;
+}
+
+.preset-btn.accent-btn {
+  margin-top: 4px;
+  border-color: #4994a8;
+  color: #a8f0ff;
+}
+
+.right-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 256px;
+}
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: #dfd5c2;
+}
+
+.slider-row span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.slider-row strong {
+  color: #7ae6ff;
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #e4c17a;
+  cursor: pointer;
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.toggle-btn {
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 13px;
+  color: #e8dec9;
+  background: rgba(24, 34, 50, 0.88);
+  border: 1px solid #5e5038;
+  border-radius: 5px;
+  padding: 6px 6px;
+  cursor: pointer;
+}
+
+.toggle-btn:hover {
+  border-color: #e4c17a;
+}
+
+.toggle-btn.active {
+  border-color: #f3d286;
+  background: rgba(62, 54, 34, 0.92);
+  color: #ffe9b3;
+  font-weight: 700;
+}
+
+.legend-title {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(181, 146, 84, 0.35);
+}
+
+.legend-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+  font-size: 13px;
+  color: #d6deeb;
+}
+
+.legend-grid div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}

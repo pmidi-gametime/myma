@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: myma-3d
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
