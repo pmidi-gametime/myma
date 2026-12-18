@@ -427,22 +427,22 @@ const VENDOR_MAP = {
 };
 
 const NPC_PLACEMENTS = [
-  { id: "courier",  name: "Dying Pact Courier", dx: -3,   dz: 109, coat: [0.35, 0.28, 0.22], skin: [0.76, 0.56, 0.44], head: "hair",   prop: "satchel", slumped: true },
-  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.72, 0.56, 0.46], head: "silver", prop: "staff" },
-  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.48, 0.30, 0.16], skin: [0.74, 0.54, 0.40], head: "hat",    prop: "satchel" },
-  { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.26, 0.40, 0.54], skin: [0.70, 0.52, 0.40], head: "bun",    prop: "scroll" },
-  { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.72, 0.54, 0.44], head: "helm",   prop: "spear" },
-  { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.42, 0.22, 0.16], skin: [0.68, 0.48, 0.36], head: "hair",   prop: "hammer" },
-  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.24, 0.48, 0.60], skin: [0.82, 0.68, 0.62], head: "hood",   prop: "staff" },
-  { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.64, 0.44, 0.16], skin: [0.62, 0.44, 0.32], head: "turban", prop: "staff" },
-  { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.44, 0.24, 0.52], skin: [0.66, 0.48, 0.36], head: "turban", prop: "satchel" },
-  { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.20, 0.46, 0.48], skin: [0.58, 0.40, 0.30], head: "hood",   prop: "lantern" },
-  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.40, 0.42], skin: [0.64, 0.48, 0.38], head: "bun",    prop: "lantern", deckY: 1.85 },
-  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.24, 0.38, 0.28], skin: [0.78, 0.64, 0.54], head: "hood",   prop: "vials",   deckY: 1.85 },
-  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.34, 0.24, 0.40], skin: [0.68, 0.54, 0.44], head: "silver", prop: "staff",   deckY: 1.85 },
-  { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.22, 0.46, 0.24], skin: [0.50, 0.34, 0.24], head: "crown",  prop: "staff" },
-  { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.26, 0.38, 0.22], skin: [0.76, 0.58, 0.46], head: "hood",   prop: "spear" },
-  { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.34, 0.22, 0.44], skin: [0.56, 0.38, 0.28], head: "hood",   prop: "lantern" },
+  { id: "courier",  name: "Dying Pact Courier", dx: -3,   dz: 109, coat: [0.35, 0.28, 0.22], skin: [0.80, 0.64, 0.56], hairCol: [0.24, 0.16, 0.12], eyeCol: [0.15, 0.15, 0.18], head: "hair",   prop: "satchel", slumped: true, trait: "courier_x" },
+  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles" },
+  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.78, 0.54, 0.40], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache" },
+  { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.22, 0.44, 0.62], skin: [0.76, 0.62, 0.46], hairCol: [0.14, 0.12, 0.16], eyeCol: [0.22, 0.78, 0.94], head: "bun",    prop: "scroll",  trait: "cyan_glasses" },
+  { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.84, 0.68, 0.58], hairCol: [0.26, 0.22, 0.20], eyeCol: [0.36, 0.46, 0.58], head: "helm",   prop: "spear",   trait: "cheek_scar" },
+  { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.48, 0.22, 0.14], skin: [0.72, 0.50, 0.34], hairCol: [0.76, 0.26, 0.10], eyeCol: [0.46, 0.28, 0.14], head: "hair",   prop: "hammer",  trait: "full_beard" },
+  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.95, 0.88, 0.86], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint" },
+  { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.72, 0.48, 0.14], skin: [0.58, 0.40, 0.24], hairCol: [0.16, 0.12, 0.10], eyeCol: [0.90, 0.70, 0.22], head: "turban", prop: "staff",   trait: "monocle_goatee" },
+  { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache" },
+  { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil" },
+  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", deckY: 1.85, trait: "freckles" },
+  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.86, 0.82, 0.66], hairCol: [0.32, 0.30, 0.22], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   deckY: 1.85, trait: "goggles" },
+  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.88, 0.82, 0.80], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   deckY: 1.85, trait: "dark_kohl" },
+  { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.20, 0.50, 0.24], skin: [0.32, 0.20, 0.14], hairCol: [0.16, 0.14, 0.12], eyeCol: [0.94, 0.78, 0.24], head: "crown",  prop: "staff",   trait: "gold_rune" },
+  { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.24, 0.42, 0.20], skin: [0.70, 0.48, 0.36], hairCol: [0.34, 0.20, 0.12], eyeCol: [0.32, 0.68, 0.28], head: "hood",   prop: "spear",   trait: "war_paint" },
+  { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.36, 0.20, 0.48], skin: [0.28, 0.18, 0.14], hairCol: [0.10, 0.08, 0.12], eyeCol: [0.78, 0.56, 0.98], head: "hood",   prop: "lantern", trait: "silver_scar" },
 ].map((n, idx) => {
   const [wx, wz] = toWorld(n.dx, n.dz);
   const wy = n.deckY !== undefined ? n.deckY : getHeight(wx, wz);
@@ -635,15 +635,35 @@ function updateWanderer(p, dt, isFrozen) {
 }
 
 function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
-  const { wx: x, wy: y, wz: z, coat, skin, head, prop, slumped, faceStyle = 0 } = npc;
+  const { wx: x, wy: y, wz: z, coat, skin, head, prop, slumped, faceStyle = 0, trait } = npc;
+  const hairCol = npc.hairCol || (head === "silver" ? [0.78, 0.80, 0.84] : [0.22, 0.16, 0.14]);
+  const eyeCol = npc.eyeCol || [0.10, 0.12, 0.16];
   const cos = Math.cos(rotY), sin = Math.sin(rotY);
-  const box = (lx, ly, lz, sx, sy, sz, col, em = 0) => {
-    mb.addBox(x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos, sx, sy, sz, col, em, -rotY);
+  const box = (lx, ly, lz, sx, sy, sz, col, em = 0, extraRot = 0) => {
+    mb.addBox(x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos, sx, sy, sz, col, em, -rotY + extraRot);
   };
 
   if (slumped) {
-    box(0, 0.35, 0, 1.4, 0.5, 0.8, coat, 0);
-    box(0.65, 0.48, -0.1, 0.5, 0.5, 0.5, skin, 0);
+    // Full lying-down 3D courier body with red blood pool & X-eye
+    const blood = [0.64, 0.04, 0.04];
+    const bloodBright = [0.78, 0.08, 0.06];
+    mb.addDisc(x + 0.15, y + 0.06, z + 0.18, 1.05, 0.72, 14, blood);
+    mb.addDisc(x - 0.55, y + 0.07, z - 0.22, 0.48, 0.38, 10, bloodBright);
+    box(-0.75, 0.18, -0.18, 0.85, 0.26, 0.26, [0.18, 0.15, 0.13]); // left leg
+    box(-0.75, 0.18, 0.18, 0.85, 0.26, 0.26, [0.18, 0.15, 0.13]);  // right leg
+    box(0.05, 0.26, 0, 0.98, 0.42, 0.76, coat);                    // torso lying down
+    box(0.02, 0.48, 0.08, 0.44, 0.04, 0.36, bloodBright);          // tunic blood stain
+    box(0.10, 0.20, -0.54, 0.28, 0.22, 0.62, coat);                // splayed left arm
+    box(0.22, 0.20, 0.54, 0.28, 0.22, 0.62, coat);                 // splayed right arm
+    box(-0.18, 0.26, -0.46, 0.32, 0.36, 0.26, [0.52, 0.36, 0.20]); // leather satchel
+    // Head facing up (+y) with one bold X-eye & blood on cheek
+    box(0.78, 0.32, 0, 0.52, 0.50, 0.52, skin);
+    box(0.95, 0.35, 0, 0.22, 0.52, 0.54, hairCol);
+    box(0.76, 0.585, -0.11, 0.14, 0.03, 0.035, [0.08, 0.05, 0.05], 0, 0.78);  // X-eye bar 1
+    box(0.76, 0.585, -0.11, 0.14, 0.03, 0.035, [0.08, 0.05, 0.05], 0, -0.78); // X-eye bar 2
+    box(0.76, 0.58, 0.12, 0.04, 0.025, 0.11, [0.16, 0.12, 0.12]);            // half-shut other eye
+    box(0.65, 0.58, 0.02, 0.05, 0.03, 0.14, [0.42, 0.18, 0.18]);             // grimace mouth
+    box(0.68, 0.57, -0.14, 0.12, 0.03, 0.10, bloodBright);                   // cheek blood
     return;
   }
 
@@ -657,33 +677,68 @@ function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
 
   // Head + Stylized 3D Face (+z front)
   box(0, 2.15, 0, 0.52, 0.54, 0.52, skin);
-  const hairCol = head === "silver" ? [0.78, 0.80, 0.84] : [0.22, 0.16, 0.14];
-  const noseCol = [Math.max(0, skin[0] - 0.10), Math.max(0, skin[1] - 0.10), Math.max(0, skin[2] - 0.09)];
+  const noseCol = [Math.max(0, skin[0] - 0.11), Math.max(0, skin[1] - 0.11), Math.max(0, skin[2] - 0.10)];
   const lipCol = [Math.max(0, skin[0] - 0.22), Math.max(0, skin[1] - 0.25), Math.max(0, skin[2] - 0.22)];
 
-  // Eyes (white sclera + dark iris)
-  box(-0.12, 2.19, 0.264, 0.10, 0.07, 0.025, [0.95, 0.95, 0.92]);
-  box(0.12, 2.19, 0.264, 0.10, 0.07, 0.025, [0.95, 0.95, 0.92]);
-  box(-0.11, 2.19, 0.274, 0.055, 0.055, 0.02, [0.10, 0.12, 0.16]);
-  box(0.11, 2.19, 0.274, 0.055, 0.055, 0.02, [0.10, 0.12, 0.16]);
+  // Eyes (white sclera + distinct colored iris)
+  box(-0.12, 2.19, 0.264, 0.11, 0.075, 0.025, [0.96, 0.96, 0.94]);
+  box(0.12, 2.19, 0.264, 0.11, 0.075, 0.025, [0.96, 0.96, 0.94]);
+  const eyeEm = (trait === "goggles" || trait === "frost_paint") ? 0.45 : 0;
+  box(-0.11, 2.19, 0.274, 0.06, 0.06, 0.022, eyeCol, eyeEm);
+  box(0.11, 2.19, 0.274, 0.06, 0.06, 0.022, eyeCol, eyeEm);
 
   // Expressive Brows, Nose & Mouth
-  box(-0.12, 2.265, 0.268, 0.12, 0.032, 0.025, hairCol);
-  box(0.12, 2.265 + (faceStyle === 3 ? 0.02 : 0), 0.268, 0.12, 0.032, 0.025, hairCol);
-  box(0, 2.125, 0.285, 0.085, 0.11, 0.08, noseCol);
+  box(-0.12, 2.27, 0.268, 0.13, 0.036, 0.025, hairCol);
+  box(0.12, 2.27 + (faceStyle === 3 ? 0.02 : 0), 0.268, 0.13, 0.036, 0.025, hairCol);
+  box(0, 2.125, 0.285, 0.09, 0.11, 0.08, noseCol);
   box(0, 2.015, 0.268, 0.16, 0.045, 0.03, lipCol);
 
-  // Stylized Face Variations
-  if (faceStyle === 1 || faceStyle === 4) {
-    box(0, 1.93, 0.24, 0.36, 0.15, 0.12, hairCol); // beard/chin
-    box(0, 2.05, 0.275, 0.22, 0.04, 0.03, hairCol); // mustache
+  // Dramatic Bespoke Main NPC Traits (or generic faceStyle for villagers)
+  if (trait === "spectacles" || trait === "cyan_glasses") {
+    const gc = trait === "cyan_glasses" ? [0.22, 0.85, 0.98] : [0.85, 0.72, 0.34];
+    box(-0.12, 2.19, 0.286, 0.15, 0.11, 0.02, gc, trait === "cyan_glasses" ? 0.35 : 0);
+    box(0.12, 2.19, 0.286, 0.15, 0.11, 0.02, gc, trait === "cyan_glasses" ? 0.35 : 0);
+    box(0, 2.19, 0.286, 0.10, 0.025, 0.02, gc);
+  } else if (trait === "big_mustache" || trait === "curled_mustache") {
+    box(0, 2.055, 0.278, 0.30, 0.065, 0.04, hairCol);
+    if (trait === "curled_mustache") {
+      box(-0.16, 2.08, 0.278, 0.06, 0.06, 0.03, hairCol);
+      box(0.16, 2.08, 0.278, 0.06, 0.06, 0.03, hairCol);
+    }
+  } else if (trait === "full_beard") {
+    box(0, 1.94, 0.23, 0.48, 0.24, 0.18, hairCol);
+    box(0, 2.05, 0.278, 0.28, 0.06, 0.04, hairCol);
+  } else if (trait === "monocle_goatee") {
+    box(0.12, 2.19, 0.285, 0.14, 0.12, 0.02, [0.94, 0.78, 0.24], 0.25);
+    box(0, 1.92, 0.25, 0.14, 0.16, 0.08, hairCol);
+  } else if (trait === "veil") {
+    box(0, 1.99, 0.268, 0.50, 0.22, 0.08, coat);
+  } else if (trait === "goggles") {
+    box(-0.12, 2.19, 0.286, 0.16, 0.13, 0.04, [0.35, 0.96, 0.52], 0.65);
+    box(0.12, 2.19, 0.286, 0.16, 0.13, 0.04, [0.35, 0.96, 0.52], 0.65);
+    box(0, 2.19, 0.286, 0.12, 0.04, 0.03, [0.22, 0.22, 0.24]);
+  } else if (trait === "frost_paint" || trait === "war_paint" || trait === "dark_kohl") {
+    const pc = trait === "frost_paint" ? [0.40, 0.86, 1.0] : trait === "war_paint" ? [0.22, 0.58, 0.24] : [0.16, 0.08, 0.20];
+    box(-0.16, 2.11, 0.268, 0.11, 0.06, 0.02, pc, trait === "frost_paint" ? 0.25 : 0);
+    box(0.16, 2.11, 0.268, 0.11, 0.06, 0.02, pc, trait === "frost_paint" ? 0.25 : 0);
+  } else if (trait === "gold_rune") {
+    box(0, 2.31, 0.272, 0.09, 0.09, 0.02, [0.98, 0.82, 0.22], 0.55);
+  } else if (trait === "cheek_scar" || trait === "silver_scar") {
+    const sc = trait === "silver_scar" ? [0.85, 0.88, 0.94] : [0.64, 0.18, 0.18];
+    box(-0.14, 2.16, 0.274, 0.04, 0.22, 0.02, sc, 0, 0.35);
+  } else if (trait === "freckles") {
+    box(-0.16, 2.11, 0.266, 0.09, 0.045, 0.02, [0.58, 0.34, 0.20]);
+    box(0.16, 2.11, 0.266, 0.09, 0.045, 0.02, [0.58, 0.34, 0.20]);
+  } else if (faceStyle === 1 || faceStyle === 4) {
+    box(0, 1.93, 0.24, 0.36, 0.15, 0.12, hairCol);
+    box(0, 2.05, 0.275, 0.22, 0.04, 0.03, hairCol);
   } else if (faceStyle === 2) {
-    box(-0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]); // rosy cheeks
+    box(-0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]);
     box(0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]);
   } else if (faceStyle === 3) {
-    box(-0.14, 2.17, 0.272, 0.03, 0.16, 0.02, [0.55, 0.22, 0.22]); // cheek/brow scar
+    box(-0.14, 2.17, 0.272, 0.03, 0.16, 0.02, [0.55, 0.22, 0.22]);
   } else if (faceStyle === 5) {
-    box(0.12, 2.19, 0.282, 0.12, 0.10, 0.02, [0.88, 0.74, 0.30], 0.15); // brass monocle
+    box(0.12, 2.19, 0.282, 0.12, 0.10, 0.02, [0.88, 0.74, 0.30], 0.15);
   }
 
   // Headgear
@@ -692,8 +747,8 @@ function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
   else if (head === "hood") mb.addPyramid(x, y + 2.25, z, 0.44, 0.45, 5, coat);
   else if (head === "hat") box(0, 2.44, 0, 0.78, 0.14, 0.78, [0.36, 0.24, 0.14]);
   else if (head === "crown") box(0, 2.46, 0, 0.56, 0.20, 0.56, [0.58, 0.86, 0.44], 0.2);
-  else if (head === "silver") box(0, 2.40, 0, 0.58, 0.24, 0.58, [0.78, 0.80, 0.84]);
-  else box(0, 2.42, 0, 0.56, 0.24, 0.56, [0.22, 0.16, 0.14]);
+  else if (head === "silver") box(0, 2.40, 0, 0.58, 0.24, 0.58, hairCol);
+  else box(0, 2.42, 0, 0.56, 0.24, 0.56, hairCol);
 
   // Held Props
   if (prop === "staff") {
@@ -753,9 +808,18 @@ function buildWorldMesh() {
     }
   }
 
-  // Landmarks
+  // Detailed Crashed & Burning Pact Cart + Spilled Cargo
   const [cartX, cartZ] = toWorld(-6, 110);
-  mb.addBox(cartX, getHeight(cartX, cartZ) + 0.85, cartZ, 3.4, 1.4, 2.2, [0.40, 0.24, 0.13], 0, 0.35);
+  const cy = getHeight(cartX, cartZ);
+  mb.addBox(cartX, cy + 0.78, cartZ, 3.6, 0.45, 2.3, [0.36, 0.20, 0.11], 0, 0.38);          // overturned wagon bed
+  mb.addBox(cartX - 0.5, cy + 1.25, cartZ + 0.4, 3.4, 0.85, 0.22, [0.30, 0.17, 0.09], 0, 0.38); // splintered side rail
+  mb.addBox(cartX + 0.7, cy + 1.15, cartZ - 0.6, 2.8, 0.65, 0.20, [0.24, 0.14, 0.08], 0, 0.55); // charred beam
+  mb.addDisc(cartX + 1.65, cy + 0.92, cartZ + 0.85, 0.95, 0.95, 12, [0.28, 0.17, 0.10]);       // wheel 1
+  mb.addBox(cartX + 1.65, cy + 0.96, cartZ + 0.85, 0.35, 0.24, 0.35, [0.58, 0.46, 0.22]);      // brass hub
+  mb.addDisc(cartX - 2.3, cy + 0.16, cartZ + 1.6, 0.88, 0.88, 12, [0.26, 0.16, 0.09]);         // snapped wheel on ground
+  mb.addBox(cartX - 1.9, cy + 0.36, cartZ - 1.2, 0.95, 0.65, 0.85, [0.46, 0.30, 0.16], 0, 0.2);// spilled Pact crate
+  mb.addBox(cartX + 2.2, cy + 0.30, cartZ - 0.9, 0.78, 0.52, 0.72, [0.42, 0.28, 0.15], 0, 0.9);// spilled crate 2
+  mb.addDisc(cartX + 0.1, cy + 0.98, cartZ - 0.1, 0.9, 0.8, 10, [0.95, 0.36, 0.08], 0.95);     // glowing ember bed
 
   const [wsX, wsZ] = toWorld(6, 98);
   const wsY = getHeight(wsX, wsZ);
@@ -1445,6 +1509,85 @@ function handleQuestObjectiveInteract(obj) {
   );
 }
 
+function renderNpcFaceSvg(npc, muted = false) {
+  const p = NPC_PLACEMENTS.find((x) => x.id === npc.id);
+  if (!p) return "";
+  const rgb = (c) => `rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`;
+  const skin = rgb(p.skin), coat = rgb(p.coat), hair = rgb(p.hairCol), eye = rgb(p.eyeCol);
+  const t = p.trait;
+  let extra = "";
+  if (t === "spectacles" || t === "cyan_glasses") {
+    const gc = t === "cyan_glasses" ? "#45e2ff" : "#d9b854";
+    extra += `<rect x="18" y="30" width="14" height="10" rx="2" fill="none" stroke="${gc}" stroke-width="2.2"/><rect x="40" y="30" width="14" height="10" rx="2" fill="none" stroke="${gc}" stroke-width="2.2"/><line x1="32" y1="35" x2="40" y2="35" stroke="${gc}" stroke-width="2"/>`;
+  } else if (t === "goggles") {
+    extra += `<circle cx="25" cy="35" r="7" fill="#52f582" stroke="#333" stroke-width="2.2"/><circle cx="47" cy="35" r="7" fill="#52f582" stroke="#333" stroke-width="2.2"/>`;
+  } else if (t === "big_mustache" || t === "curled_mustache") {
+    extra += `<path d="M22,47 Q36,42 50,47 Q46,53 36,49 Q26,53 22,47 Z" fill="${hair}"/>`;
+  } else if (t === "full_beard") {
+    extra += `<path d="M18,43 Q36,68 54,43 L52,55 Q36,68 20,55 Z" fill="${hair}"/>`;
+  } else if (t === "monocle_goatee") {
+    extra += `<circle cx="47" cy="35" r="6.5" fill="none" stroke="#f0c848" stroke-width="2.2"/><polygon points="32,51 40,51 36,61" fill="${hair}"/>`;
+  } else if (t === "veil") {
+    extra += `<rect x="18" y="42" width="36" height="18" rx="4" fill="${coat}"/>`;
+  } else if (t === "cheek_scar" || t === "silver_scar") {
+    extra += `<line x1="20" y1="28" x2="29" y2="48" stroke="${t === "silver_scar" ? "#dce4f0" : "#a82e2e"}" stroke-width="2.4"/>`;
+  } else if (t === "gold_rune") {
+    extra += `<polygon points="36,19 40,24 36,29 32,24" fill="#fae042"/>`;
+  } else if (t === "frost_paint" || t === "war_paint" || t === "dark_kohl") {
+    const pc = t === "frost_paint" ? "#66dcff" : t === "war_paint" ? "#3b963d" : "#2b1536";
+    extra += `<rect x="19" y="40" width="9" height="4" fill="${pc}"/><rect x="44" y="40" width="9" height="4" fill="${pc}"/>`;
+  } else if (t === "freckles") {
+    extra += `<circle cx="23" cy="42" r="1.3" fill="#8c5432"/><circle cx="27" cy="43" r="1.3" fill="#8c5432"/><circle cx="45" cy="42" r="1.3" fill="#8c5432"/><circle cx="49" cy="43" r="1.3" fill="#8c5432"/>`;
+  }
+  const hat = p.head === "turban" ? `<ellipse cx="36" cy="18" rx="22" ry="11" fill="#e0c27a"/>`
+    : p.head === "helm" ? `<path d="M15,28 Q36,6 57,28 Z" fill="#a2b2c7"/>`
+    : p.head === "hood" ? `<path d="M12,52 Q16,8 36,8 Q56,8 60,52 L54,26 Q36,16 18,26 Z" fill="${coat}"/>`
+    : p.head === "hat" ? `<ellipse cx="36" cy="19" rx="26" ry="5" fill="#5c3d24"/><rect x="23" y="10" width="26" height="10" rx="3" fill="#5c3d24"/>`
+    : p.head === "crown" ? `<path d="M18,23 L24,12 L30,20 L36,10 L42,20 L48,12 L54,23 Z" fill="#94db70"/>`
+    : `<path d="M17,28 Q36,10 55,28 Z" fill="${hair}"/>`;
+  return `<svg viewBox="0 0 72 72" class="npc-portrait-svg${muted ? " muted" : ""}">
+    <rect width="72" height="72" rx="6" fill="#0d1522"/>
+    <path d="M12,72 Q14,54 36,54 Q58,54 60,72 Z" fill="${coat}"/>
+    <circle cx="36" cy="37" r="18" fill="${skin}"/>
+    <ellipse cx="26" cy="35" rx="4.2" ry="3.2" fill="#f7f7f2"/><ellipse cx="46" cy="35" rx="4.2" ry="3.2" fill="#f7f7f2"/>
+    <circle cx="26" cy="35" r="2.3" fill="${eye}"/><circle cx="46" cy="35" r="2.3" fill="${eye}"/>
+    <path d="M31,47 Q36,50 41,47" fill="none" stroke="#42261e" stroke-width="1.8" stroke-linecap="round"/>
+    ${hat}${extra}
+  </svg>`;
+}
+
+function openNpcNotePrompt(npc) {
+  if (!state.npcNotes) state.npcNotes = {};
+  const existing = state.npcNotes[npc.id] || "";
+  openBetaModal(
+    `JOURNAL NOTES: ${npc.name.toUpperCase()}`,
+    `<div class="note-prompt-head">
+       ${renderNpcFaceSvg(npc)}
+       <div>
+         <div class="contact-name">${npc.name}</div>
+         <p style="margin-top:4px;">Record your notes, suspicions, or reminders about this person:</p>
+       </div>
+     </div>
+     <textarea id="npcNoteInput" class="note-textarea" rows="3" placeholder="e.g. Wants the Pact Seal... seems untrustworthy...">${existing.replace(/</g, "&lt;")}</textarea>`,
+    [
+      {
+        label: "Save Notes",
+        className: "choice-btn",
+        onClick: () => {
+          const val = (document.getElementById("npcNoteInput")?.value || "").trim();
+          state.npcNotes[npc.id] = val;
+          autoSave();
+          closeBetaModal();
+          if (!pauseOpen) toast(val ? `Notes saved for ${npc.name}.` : `Cleared notes for ${npc.name}.`);
+          else renderContactsTab();
+        }
+      },
+      { label: "Skip", className: "hud-btn", onClick: closeBetaModal }
+    ]
+  );
+  setTimeout(() => document.getElementById("npcNoteInput")?.focus(), 40);
+}
+
 function closeDialogue(forceClose = false) {
   if (
     !forceClose &&
@@ -1490,10 +1633,20 @@ function closeDialogue(forceClose = false) {
     timePhasePill.textContent = "🌅 DAWN";
     toast("Golden dawn begins to break over Oakhaven Valley — the Shattered Ring is yours to explore.");
   }
+  const finishedNpc = activeDialogNpc;
+  const finishedScene = activeDialogRow?.scene_id;
   activeDialogRow = null;
   activeDialogNpc = null;
   seenInDialogSession.clear();
   autoSave();
+  if (finishedNpc && finishedNpc.id !== "courier" && finishedScene !== "SYS_001") {
+    if (!state.notedPrompted) state.notedPrompted = [];
+    if (!state.notedPrompted.includes(finishedNpc.id)) {
+      state.notedPrompted.push(finishedNpc.id);
+      autoSave();
+      openNpcNotePrompt(finishedNpc);
+    }
+  }
 }
 dlgContinue.addEventListener("click", () => closeDialogue(false));
 dialogueOverlay.addEventListener("click", () => { if (dialogueOpen && ambientDialogOpen) closeDialogue(true); });
@@ -1884,14 +2037,24 @@ function renderMissionsTab() {
 
 function renderContactsTab() {
   contactsGrid.innerHTML = "";
+  if (!state.npcNotes) state.npcNotes = {};
   for (const npc of NPCS) {
     const met = state.metNpcs.includes(npc.id);
     const dead = state.deadNpcs.includes(npc.id);
+    const note = state.npcNotes[npc.id] || "";
     const card = document.createElement("div");
     card.className = "contact-card" + (met ? " met" : "");
-    card.innerHTML = `<div class="contact-name">${npc.name} (${npc.village})</div>
-      <div class="contact-role">${npc.role} &bull; ${dead ? "DECEASED" : met ? "Met" : "Unmet"}</div>
-      <div class="contact-bio">${npc.bio}</div>`;
+    card.innerHTML = `<div class="contact-head">
+        ${renderNpcFaceSvg(npc, !met)}
+        <div>
+          <div class="contact-name">${npc.name} (${npc.village})</div>
+          <div class="contact-role">${npc.role} &bull; ${dead ? "DECEASED" : met ? "Met" : "Unmet"}</div>
+        </div>
+      </div>
+      <div class="contact-bio">${npc.bio}</div>
+      ${note ? `<div class="contact-note"><strong>Your Notes:</strong> ${note.replace(/</g, "&lt;")}</div>` : ""}
+      <button class="hud-btn note-edit-btn" style="margin-top:8px;font-size:11px;padding:3px 8px;">${note ? "Edit Notes" : "+ Add Note"}</button>`;
+    card.querySelector(".note-edit-btn").addEventListener("click", () => openNpcNotePrompt(npc));
     contactsGrid.appendChild(card);
   }
 }
@@ -2036,6 +2199,7 @@ lanternBtn.addEventListener("click", toggleLantern);
 timeBtn.addEventListener("click", toggleDayNight);
 
 window.addEventListener("keydown", (e) => {
+  if (document.activeElement && ["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
   if (listeningAction) { settings.keys[listeningAction] = k; listeningAction = null; saveSettings(); syncSettingsUI(); return; }

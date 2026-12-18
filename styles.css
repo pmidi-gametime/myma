@@ -325,3 +325,17 @@ html, body {
 .compass-icon.solid.npc .compass-glyph { color: #ffe082; }
 .compass-icon.hollow .compass-glyph { color: rgba(215, 226, 240, 0.55); }
 .legend-wp { color: #7ae6ff; font-weight: 700; }
+
+.npc-portrait-svg { width: 64px; height: 64px; border: 1.5px solid #8c7448; border-radius: 6px; flex-shrink: 0; }
+.npc-portrait-svg.muted { filter: grayscale(0.8) brightness(0.55); }
+.contact-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.contact-note {
+  margin-top: 8px; padding: 6px 8px; border-left: 2.5px solid #c9a45c;
+  background: rgba(10, 16, 26, 0.8); font-size: 13px; color: #f4e2b8; line-height: 1.35;
+}
+.note-prompt-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.note-textarea {
+  width: 100%; padding: 10px; border-radius: 6px; border: 1.5px solid #8c7448;
+  background: #0b111c; color: #f4ebd9; font-family: "Crimson Pro", Georgia, serif; font-size: 16px;
+  resize: vertical;
+}
