@@ -48,7 +48,8 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
 
   // 5. Turn-In (Clean vs Messy) if quest accepted, objective ready, & not yet completed
   const hasAccepted = state.flags[`${npcId}_quest_accepted`];
-  if (hasAccepted && !state.flags[`${npcId}_quest_turned_in`]) {
+  const turnedIn = Boolean(state.flags[`${npcId}_quest_turned_in`]);
+  if (hasAccepted && !turnedIn) {
     if (state.flags[`${npcId}_quest_ready`]) {
       const isMessy = state.flags[`${npcId}_quest_messy`];
       const turnIn = npcRows.find((d) => d.state === (isMessy ? "06_TURN_IN_MESSY" : "05_TURN_IN_CLEAN"));
@@ -82,10 +83,20 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
     return npcRows.find((d) => d.state === "01_COLD_OPEN") || npcRows[0];
   }
 
-  // 7. Mission Pitch if met and quest not yet accepted
-  if (!hasAccepted) {
+  // 7. Mission Pitch if met and quest not yet accepted or turned in
+  if (!hasAccepted && !turnedIn) {
     const pitch = npcRows.find((d) => d.state === "03_MISSION_PITCH");
     if (pitch) return pitch;
+  }
+
+  if (turnedIn) {
+    return {
+      scene_id: `DONE_BARK_${npcId}`,
+      npc_id: npcId,
+      state: "DONE_BARK",
+      text: "",
+      choices: [],
+    };
   }
 
   return npcRows.find((d) => d.state === "01_COLD_OPEN") || npcRows[0];

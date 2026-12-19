@@ -514,6 +514,19 @@ const AMBIENT_BARKS = [
   "Keep your lantern lit in the dark — unless you're trying not to be seen.",
   "They say Elder Maren hasn't slept since the last hearth council.",
   "Mind the aqueducts in Sunreach; Vizier Zahir's guards watch every valve.",
+  // 12 lighthearted funny insults (1/3 of 36 total barks)
+  "You look like someone who'd lose an argument with a signpost.",
+  "That cloak has seen more mud than a Mirehollow pig, hasn't it?",
+  "Bold of you to walk around looking like you slept in a haycart.",
+  "If brains were silver, you'd still be borrowing copper for bread.",
+  "You've got the posture of a startled heron and twice the confusion.",
+  "I've met turnips with a sharper sense of direction than you, Wayfinder.",
+  "Did a gust of Frostspire wind style your hair, or was that a badger?",
+  "You're about as subtle as a brass gong in a library.",
+  "Even the frogs around here look less damp than your boots.",
+  "I'd offer you a map, but I'm not sure you'd hold it right-side up.",
+  "You walk like you're trying to remember why you entered the room.",
+  "Careful now — don't trip over your own towering sense of importance.",
 ];
 
 const BG_COATS = [
@@ -1477,6 +1490,33 @@ function openNpcDialogue(npc) {
   seenInDialogSession = new Set();
   const row = selectDialogueForNpc(npc.id, state, DIALOGUES);
   if (!row) return;
+  if (row.state === "DONE_BARK") {
+    dialogueOpen = true;
+    ambientDialogOpen = !VENDOR_MAP[npc.id];
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    activeDialogRow = row;
+    dlgNameplate.textContent = npc.name.toUpperCase();
+    dlgText.textContent = AMBIENT_BARKS[Math.floor(Math.random() * AMBIENT_BARKS.length)];
+    dlgChoices.innerHTML = "";
+    dlgContinue.classList.add("hidden");
+    const byeBtn = document.createElement("button");
+    byeBtn.className = "choice-btn";
+    byeBtn.innerHTML = `<span class="keycap">${VENDOR_MAP[npc.id] ? "1" : "Click / Any Key"}</span> Safe travels.`;
+    byeBtn.addEventListener("click", () => closeDialogue(true));
+    dlgChoices.appendChild(byeBtn);
+    if (VENDOR_MAP[npc.id]) {
+      const shopBtn = document.createElement("button");
+      shopBtn.className = "choice-btn";
+      shopBtn.innerHTML = `<span class="keycap">$</span> <span class="lever-tag lever-LEVERAGE">[VENDOR]</span> Browse ${npc.name}'s Wares`;
+      shopBtn.addEventListener("click", () => {
+        closeDialogue(true);
+        openVendorShop(npc);
+      });
+      dlgChoices.appendChild(shopBtn);
+    }
+    dialogueOverlay.classList.remove("hidden");
+    return;
+  }
   seenInDialogSession.add(row.scene_id);
   openScriptRowDialogue(row, `${npc.name.toUpperCase()} — ${(row.village || "SHATTERED RING").toUpperCase()}`);
 
@@ -1656,6 +1696,7 @@ function closeDialogue(forceClose = false) {
     activeDialogNpc &&
     activeDialogRow &&
     activeDialogRow.scene_id !== "SYS_001" &&
+    activeDialogRow.state !== "DONE_BARK" &&
     !activeDialogRow.scene_id.startsWith("REMINDER_") &&
     !activeDialogRow.scene_id.startsWith("INT_") &&
     !activeDialogRow.scene_id.startsWith("KILL_")
