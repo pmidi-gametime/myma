@@ -137,6 +137,7 @@ html, body {
 }
 .pause-tab-btn.active { border-color: #f3d286; background: rgba(62,54,34,0.92); color: #ffe9b3; }
 .hud-btn:hover, .pause-tab-btn:hover { border-color: #e4c17a; }
+.return-game-btn { padding: 10px 22px; font-size: 14px; letter-spacing: 1px; flex-shrink: 0; }
 
 .pause-pane { overflow-y: auto; }
 .map-pane { display: flex; gap: 20px; align-items: flex-start; }
