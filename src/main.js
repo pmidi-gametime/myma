@@ -1342,9 +1342,17 @@ function openBetaModal(title, htmlBody, buttons) {
   betaModal.classList.remove("hidden");
 }
 
+function relockPointer() {
+  if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) return;
+  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
+  }
+}
+
 function closeBetaModal() {
   betaModalOpen = false;
   betaModal.classList.add("hidden");
+  relockPointer();
 }
 betaCloseBtn.addEventListener("click", closeBetaModal);
 
@@ -1752,8 +1760,10 @@ function closeDialogue(forceClose = false) {
       state.notedPrompted.push(finishedNpc.id);
       autoSave();
       openNpcNotePrompt(finishedNpc);
+      return;
     }
   }
+  relockPointer();
 }
 dlgContinue.addEventListener("click", () => closeDialogue(false));
 dialogueOverlay.addEventListener("click", () => { if (dialogueOpen && ambientDialogOpen) closeDialogue(true); });
@@ -2263,6 +2273,7 @@ function closePauseMenu() {
   listeningAction = null;
   pauseOverlay.classList.add("hidden");
   if (!startOverlay.classList.contains("hidden")) renderTitleSlots();
+  else relockPointer();
 }
 function switchPauseTab(tab) {
   const onTitle = !startOverlay.classList.contains("hidden");
