@@ -118,7 +118,7 @@ html, body {
 
 /* Pause / Map / Settings Modal */
 .modal-backdrop {
-  position: fixed; inset: 0; z-index: 45; background: rgba(5,8,14,0.82);
+  position: fixed; inset: 0; z-index: 60; background: rgba(5,8,14,0.82);
   display: flex; align-items: center; justify-content: center;
 }
 .pause-card {
