@@ -821,14 +821,18 @@ function buildWorldMesh() {
   mb.addBox(cartX + 2.2, cy + 0.30, cartZ - 0.9, 0.78, 0.52, 0.72, [0.42, 0.28, 0.15], 0, 0.9);// spilled crate 2
   mb.addDisc(cartX + 0.1, cy + 0.98, cartZ - 0.1, 0.9, 0.8, 10, [0.95, 0.36, 0.08], 0.95);     // glowing ember bed
 
-  // Spawn Cave Mouth Archway (re-enterable) behind Oakhaven Rim start
+  // Natural Hillside Cave Mouth (tapers smoothly into grassy earth behind it)
   const [ceX, ceZ] = toWorld(0, 121.5);
   const ceY = getHeight(ceX, ceZ);
-  mb.addBox(ceX - 2.6, ceY + 2.0, ceZ, 2.0, 4.2, 4.6, [0.22, 0.23, 0.26]);       // left rock wall
-  mb.addBox(ceX + 2.6, ceY + 2.0, ceZ, 2.0, 4.2, 4.6, [0.22, 0.23, 0.26]);       // right rock wall
-  mb.addBox(ceX, ceY + 4.3, ceZ, 7.4, 2.0, 5.0, [0.20, 0.21, 0.24]);             // stone lintel roof
-  mb.addPyramid(ceX, ceY + 5.1, ceZ, 4.6, 2.8, 6, [0.26, 0.28, 0.24]);           // grassy rock mound
-  mb.addBox(ceX, ceY + 1.7, ceZ + 0.6, 3.2, 3.4, 2.2, [0.02, 0.02, 0.03]);       // pitch-black tunnel recess
+  mb.addPyramid(ceX, ceY - 0.5, ceZ + 2.4, 7.6, 5.4, 8, [0.30, 0.44, 0.21]);       // main grassy hillock
+  mb.addPyramid(ceX, ceY - 0.6, ceZ + 5.8, 9.2, 4.2, 8, [0.32, 0.46, 0.22]);       // rear slope tapering down
+  mb.addPyramid(ceX, ceY - 0.6, ceZ + 9.4, 9.6, 2.2, 8, [0.34, 0.48, 0.23]);       // low tail blending into ground
+  mb.addBox(ceX - 2.3, ceY + 1.5, ceZ + 0.4, 1.8, 3.2, 3.2, [0.24, 0.25, 0.28], 0, 0.25); // left rock crag
+  mb.addBox(ceX + 2.3, ceY + 1.5, ceZ + 0.4, 1.8, 3.2, 3.2, [0.24, 0.25, 0.28], 0, -0.25);// right rock crag
+  mb.addBox(ceX - 1.55, ceY + 1.6, ceZ - 0.8, 0.28, 3.2, 0.28, [0.36, 0.23, 0.13]); // mine timber left
+  mb.addBox(ceX + 1.55, ceY + 1.6, ceZ - 0.8, 0.28, 3.2, 0.28, [0.36, 0.23, 0.13]); // mine timber right
+  mb.addBox(ceX, ceY + 3.15, ceZ - 0.8, 3.6, 0.34, 0.34, [0.36, 0.23, 0.13]);       // mine lintel beam
+  mb.addBox(ceX, ceY + 1.5, ceZ + 0.3, 2.9, 3.1, 2.4, [0.015, 0.015, 0.02]);       // dark cave interior
 
   const [wsX, wsZ] = toWorld(6, 98);
   const wsY = getHeight(wsX, wsZ);
@@ -1170,7 +1174,11 @@ const CRITTERS = (() => {
     const pc = pondCenters[i % pondCenters.length];
     const a = hash2(i, 727) * Math.PI * 2, r = 10 + hash2(i, 733) * 14;
     const [wx, wz] = toWorld(pc[0] + Math.cos(a) * r, pc[1] + Math.sin(a) * r);
-    list.push({ type: "frog", wx, wy: Math.max(0.2, getHeight(wx, wz)), wz, phase: hash2(i, 739) * 6.28 });
+    list.push({
+      type: "frog", wx, wy: Math.max(0.2, getHeight(wx, wz)), wz,
+      yaw: hash2(i, 739) * 6.28, hopProg: 1, wait: hash2(i, 743) * 1.6,
+      speed: 3.4 + hash2(i, 745) * 2.4, hopHeight: 0.45 + hash2(i, 747) * 0.4,
+    });
   }
   const foxHomes = [[-22, 74], [24, 86], [56, 62], [74, 84], [104, 78], [-16, -68], [34, 48], [88, 112], [-44, 64], [14, 108]];
   for (let i = 0; i < foxHomes.length; i++) {
@@ -2734,9 +2742,30 @@ function frame(now) {
         dyn.addBox(bx - 0.10, by + fl * 0.4, bz, 0.18, 0.04, 0.22, c.col, 0.1);
         dyn.addBox(bx + 0.10, by + fl * 0.4, bz, 0.18, 0.04, 0.22, c.col, 0.1);
       } else if (c.type === "frog") {
+        if (canWander) {
+          if (c.hopProg < 1) {
+            c.hopProg = Math.min(1, c.hopProg + dt * 2.4);
+            let nx = c.wx + Math.sin(c.yaw) * c.speed * dt;
+            let nz = c.wz + Math.cos(c.yaw) * c.speed * dt;
+            if (Math.abs(nx) > HALF - 18 || Math.abs(nz) > HALF - 18) {
+              c.yaw += Math.PI * 0.85;
+              nx = Math.max(-HALF + 18, Math.min(HALF - 18, nx));
+              nz = Math.max(-HALF + 18, Math.min(HALF - 18, nz));
+            }
+            c.wx = nx; c.wz = nz; c.wy = Math.max(0.15, getHeight(nx, nz));
+          } else {
+            c.wait -= dt;
+            if (c.wait <= 0) {
+              c.yaw += (Math.random() - 0.5) * 3.6;
+              c.hopProg = 0;
+              c.wait = 0.22 + Math.random() * 1.35;
+            }
+          }
+        }
         if (Math.hypot(camX - c.wx, camZ - c.wz) > 80) continue;
-        const hop = Math.max(0, Math.sin(tSec * 2.2 + c.phase)) * 0.45;
-        dyn.addBox(c.wx, c.wy + 0.16 + hop, c.wz, 0.32, 0.22, 0.36, [0.22, 0.56, 0.22]);
+        const hop = c.hopProg < 1 ? Math.sin(c.hopProg * Math.PI) * c.hopHeight : 0;
+        dyn.addBox(c.wx, c.wy + 0.16 + hop, c.wz, 0.30, 0.20, 0.38, [0.22, 0.58, 0.22], 0, -c.yaw);
+        dyn.addBox(c.wx + Math.sin(c.yaw) * 0.18, c.wy + 0.26 + hop, c.wz + Math.cos(c.yaw) * 0.18, 0.22, 0.12, 0.16, [0.28, 0.66, 0.26], 0, -c.yaw);
       } else if (c.type === "fox") {
         if (canWander) updateWanderer(c, dt, false);
         if (Math.hypot(camX - c.wx, camZ - c.wz) > 110) continue;
