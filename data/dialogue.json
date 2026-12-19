@@ -112,7 +112,7 @@
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "\"I'm not looking for a seat, Elder. I'm looking for coin and a straight answer on why the roads are crawling with armed scouts.\"",
-        "response": "\"Direct. Good. I'm too old to trade pleasantries with people who carry weapons.\"",
+        "response": "\"Direct. Good. I'm too old to trade pleasantries with wandering drifters.\"",
         "effects": "maren_trust +5"
       },
       {
@@ -151,7 +151,7 @@
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "\"I'm not looking for a seat, Elder. I'm looking for coin and a straight answer on why the roads are crawling with armed scouts.\"",
-        "response": "\"Direct. Good. I'm too old to trade pleasantries with people who carry weapons.\""
+        "response": "\"Direct. Good. I'm too old to trade pleasantries with wandering drifters.\""
       }
     ],
     "effects_raw": "maren_trust +5",
@@ -473,7 +473,7 @@
         "id": "c_0",
         "lever": "HOSTILE",
         "label": "\"Cry to your sister, old woman. Not my problem you couldn't hold your own house together.\"",
-        "response": "\"You're just a parasite with a sword. Get out of my sight before I have them drag you out in pieces.\"",
+        "response": "\"You're just a backstabbing drifter. Get out of my sight before I have them drag you out in pieces.\"",
         "effects": "lockedNpcs.add(\"maren\"); sets oakhaven_hostile_patrols = true"
       },
       {
@@ -529,7 +529,7 @@
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "\"Cry to your sister, old woman. Not my problem you couldn't hold your own house together.\"",
-        "response": "\"You're just a parasite with a sword. Get out of my sight before I have them drag you out in pieces.\""
+        "response": "\"You're just a backstabbing drifter. Get out of my sight before I have them drag you out in pieces.\""
       }
     ],
     "effects_raw": "lockedNpcs.add(\"maren\"); sets oakhaven_hostile_patrols = true",
@@ -720,7 +720,7 @@
         "id": "c_2",
         "lever": "HOSTILE",
         "label": "\"Call me 'sweetheart' one more time and I'll nail your hand to that wagon wheel.\"",
-        "response": "\"Whoa, easy! Feisty AND armed\u2014you're gonna make a killing out here. No offense meant.\""
+        "response": "\"Whoa, easy! Feisty AND stubborn\u2014you're gonna make a killing out here. No offense meant.\""
       }
     ],
     "effects_raw": "Sets bramwell_met = true; adjusts bramwell_trust based on lever",
@@ -990,13 +990,13 @@
     "beat_order": 1,
     "speaker": "Myma -> Bramwell",
     "portrait_mood": "Cornered / Sweating",
-    "text": "[Myma pins Nadia's forged shipping debt contract / Orin's manifest to the wagon post with a dagger.] \"Cute little side hustle you've got blackmailing Nadia over a shipment YOU lost, Bramwell. Tear up her debt contract right now, or I walk this manifest straight into Elder Maren's parlor.\"",
+    "text": "[Myma slaps Nadia's forged shipping debt contract / Orin's manifest onto the wagon post.] \"Cute little side hustle you've got blackmailing Nadia over a shipment YOU lost, Bramwell. Tear up her debt contract right now, or I walk this manifest straight into Elder Maren's parlor.\"",
     "choices": [
       {
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "[LEVERAGE \u2014 Force Debt Cancellation] \"Sign the release and burn her bond right here, or you spend the winter in Oakhaven's stockade.\"",
-        "response": "[LEVERAGE \u2014 Force Debt Cancellation] \"Shit\u2014shit, alright! Put the knife away! Here, take the damn contract\u2014burn it! Nadia's free, I never knew her name! Just keep Maren off my back!\""
+        "response": "[LEVERAGE \u2014 Force Debt Cancellation] \"Shit\u2014shit, alright! Keep your voice down! Here, take the damn contract\u2014burn it! Nadia's free, I never knew her name! Just keep Maren off my back!\""
       }
     ],
     "effects_raw": "Forces Bramwell to drop blackmail on Nadia; frees Nadia without Zahir bounty",
@@ -1014,7 +1014,7 @@
     "beat_order": 1,
     "speaker": "Lina",
     "portrait_mood": "Frazzled / Overwhelmed",
-    "text": "\"Oh, great, another person with a sword. Listen\u2014if you bump that brass tripod I swear to God I will throw myself off the windmill! The leylines aren't 'fading,' they're being choked by the Pact's siphon-stones, and nobody here\u2014especially not my grandmother\u2014will pull their head out of their ass long enough to look at the math!\"",
+    "text": "\"Oh, great, another wandering Wayfinder. Listen\u2014if you bump that brass tripod I swear to God I will throw myself off the windmill! The leylines aren't 'fading,' they're being choked by the Pact's siphon-stones, and nobody here\u2014especially not my grandmother\u2014will pull their head out of their ass long enough to look at the math!\"",
     "choices": [
       {
         "id": "c_0",
@@ -1344,7 +1344,7 @@
         "id": "c_1",
         "lever": "DECEPTIVE",
         "label": "\"Yara's losing her grip. I'm here to see if Frostspire actually has a spine.\"",
-        "response": "\"Smart girl. Let's see if your blade backs up your mouth.\""
+        "response": "\"Smart girl. Let's see if your nerve backs up your mouth.\""
       },
       {
         "id": "c_2",
@@ -1368,7 +1368,7 @@
     "beat_order": 1,
     "speaker": "Commander Kael",
     "portrait_mood": "Brutal / Imperative",
-    "text": "\"The furnace drops two degrees every night. Without Ancient Heartwood from Verdant Canopy, half this mountain freezes to death before spring. Rowan's Briar Guard won't sell it, so we take it. Go down to the Forest border, smash their ward-stones or put a blade under Rowan's chin until he hands over the timber. Do it and I'll pay 220 silver and iron-clad clearance.\"",
+    "text": "\"The furnace drops two degrees every night. Without Ancient Heartwood from Verdant Canopy, half this mountain freezes to death before spring. Rowan's Briar Guard won't sell it, so we take it. Go down to the Forest border, smash their ward-stones or corner Rowan's patrols until he hands over the timber. Do it and I'll pay 220 silver and iron-clad clearance.\"",
     "choices": [
       {
         "id": "c_0",
@@ -1482,7 +1482,7 @@
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "\"You asked for wood, not diplomacy. I'll take the 150.\"",
-        "response": "\"Fair enough. Keep your blade sharp\u2014Rowan won't forget your face.\""
+        "response": "\"Fair enough. Watch your back\u2014Rowan won't forget your face.\""
       },
       {
         "id": "c_1",
@@ -1878,7 +1878,7 @@
     "beat_order": 1,
     "speaker": "Orin",
     "portrait_mood": "Deadpan / Hostile",
-    "text": "\"Forge is closed to snitches and bootlickers. Take your dull blade and fuck right off.\"",
+    "text": "\"Forge is closed to snitches and bootlickers. Take your boots and fuck right off.\"",
     "choices": [
       {
         "id": "c_0",
@@ -3574,7 +3574,7 @@
     "beat_order": 1,
     "speaker": "Gideon",
     "portrait_mood": "Snide / Clinical",
-    "text": "\"Don't breathe near the alembic, please\u2014your road dust is contaminating a fifty-silver distillate. Another wandering sword-swinger? Spare me the heroics. Unless you have steady hands and a stomach for real chemistry, step back from my bench.\"",
+    "text": "\"Don't breathe near the alembic, please\u2014your road dust is contaminating a fifty-silver distillate. Another wandering Wayfinder? Spare me the heroics. Unless you have steady hands and a stomach for real chemistry, step back from my bench.\"",
     "choices": [
       {
         "id": "c_0",
@@ -4108,7 +4108,7 @@
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "\"I'm not here for hospitality, Elder. I'm here to see what the Canopy is willing to pay for protection.\"",
-        "response": "\"Outsiders measure every breath in silver. Still, a hired blade can guard a border as well as any thorn.\""
+        "response": "\"Outsiders measure every breath in silver. Still, a hired runner can watch a border as well as any thorn.\""
       },
       {
         "id": "c_1",
@@ -4480,7 +4480,7 @@
         "id": "c_0",
         "lever": "PRAGMATIC",
         "label": "\"Relax, Captain. I'm a Wayfinder looking for work\u2014and I don't work for Kael or Bramwell.\"",
-        "response": "\"Good answer. Stay off Kael's payroll and maybe we can use your blade.\""
+        "response": "\"Good answer. Stay off Kael's payroll and maybe we can use your eyes.\""
       },
       {
         "id": "c_1",
@@ -4582,7 +4582,7 @@
     "beat_order": 1,
     "speaker": "Rowan",
     "portrait_mood": "Terse / Soldierly",
-    "text": "\"Bramwell's been running illegal Hearthstone ore from Frostspire right across my southern ridge to Sunreach, bribing half the valley and funding Kael's border raids. Tonight his fattest caravan crosses the ridge pass. I need a deniable blade to hit the lead wagon, intercept Bramwell before he clears the treeline, and seize that ore for the Canopy. Pull it off and you'll shut down the Syndicate's whole pipeline\u2014though Kael will probably lose his shit.\"",
+    "text": "\"Bramwell's been running illegal Hearthstone ore from Frostspire right across my southern ridge to Sunreach, bribing half the valley and funding Kael's border raids. Tonight his fattest caravan crosses the ridge pass. I need a deniable runner to sabotage the lead wagon, intercept Bramwell before he clears the treeline, and seize that ore for the Canopy. Pull it off and you'll shut down the Syndicate's whole pipeline\u2014though Kael will probably lose his shit.\"",
     "choices": [
       {
         "id": "c_0",
@@ -4654,7 +4654,7 @@
     "beat_order": 1,
     "speaker": "Rowan",
     "portrait_mood": "Murderous / Tactical",
-    "text": "[As Myma's blade nears the glowing roots of the sacred Night-Bloom grove, a boot kicks her lantern sideways. Rowan steps out of the ferns, twin hunting knives drawn and eyes blazing.] \"Drop that fucking knife! I should've known my slimy little brother Gideon hired a mercenary to butcher the grove! You cut one root in this glade, Wayfinder, and I swear to God you're leaving this forest in pieces.\"",
+    "text": "[As Myma's shears near the glowing roots of the sacred Night-Bloom grove, a boot kicks her lantern sideways. Rowan steps out of the ferns, twin hunting knives drawn and eyes blazing.] \"Drop those fucking shears! I should've known my slimy little brother Gideon hired a mercenary to butcher the grove! You cut one root in this glade, Wayfinder, and I swear to God you're leaving this forest in pieces.\"",
     "choices": [
       {
         "id": "c_0",
@@ -4918,7 +4918,7 @@
     "beat_order": 1,
     "speaker": "Sable",
     "portrait_mood": "Mocking / Challenging",
-    "text": "\"Aww, man\u2014don't tell me you're running errands for Elder Maren OR Elder Yara! I can practically smell the dusty parchment and control-freak perfume on you. Come on, Wayfinder\u2014you've got braids and a blade, why the hell are you playing hall-monitor for two grandmothers terrified of change?\"",
+    "text": "\"Aww, man\u2014don't tell me you're running errands for Elder Maren OR Elder Yara! I can practically smell the dusty parchment and control-freak perfume on you. Come on, Wayfinder\u2014you've got braids and a lantern, why the hell are you playing hall-monitor for two grandmothers terrified of change?\"",
     "choices": [
       {
         "id": "c_0",
@@ -5578,7 +5578,7 @@
         "id": "c_1",
         "lever": "PRAGMATIC",
         "label": "\"She was in the way. Now the Pact's gone.\"",
-        "response": "\"Cold as winter, Wayfinder. Just don't bring that knife near me.\""
+        "response": "\"Cold as winter, Wayfinder. Just don't bring that poison near me.\""
       }
     ],
     "effects_raw": "Logs Vespera death reaction; adjusts trust (+5 Empathetic / -10 Pragmatic)",
