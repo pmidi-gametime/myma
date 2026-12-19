@@ -1312,14 +1312,18 @@ function getMissionTargetsForQuest(qId) {
 
 function getActiveObjectiveForNav() {
   if (isClimaxUnlocked()) return { label: "Great Conduit Stonehenge (FINALE READY!)", wx: 0, wz: 0 };
-  if (state.trackedQuest) {
+  if (state.trackedQuest && state.activeQuests.includes(state.trackedQuest)) {
     const targets = getMissionTargetsForQuest(state.trackedQuest);
     if (targets.length > 0) return targets[0];
   }
-  const courier = NPC_PLACEMENTS[0];
-  return state.hasLantern && state.metNpcs.length === 0
-    ? { label: "Oakhaven Village (Elder Maren)", wx: NPC_PLACEMENTS[1].wx, wz: NPC_PLACEMENTS[1].wz }
-    : { label: "Dying Pact Courier", wx: courier.wx, wz: courier.wz };
+  if (!state.flags.courier_done) {
+    const courier = NPC_PLACEMENTS[0];
+    return { label: "Dying Pact Courier", wx: courier.wx, wz: courier.wz };
+  }
+  if (state.metNpcs.length === 0) {
+    return { label: "Oakhaven Village (Elder Maren)", wx: NPC_PLACEMENTS[1].wx, wz: NPC_PLACEMENTS[1].wz };
+  }
+  return null;
 }
 
 function openBetaModal(title, htmlBody, buttons) {
@@ -2051,8 +2055,13 @@ function updateCompasses(playerDeg, objNav) {
 
   // Top-right spinning brass pirate compass
   if (pirateDial) pirateDial.setAttribute("transform", `rotate(${-playerDeg.toFixed(1)} 50 50)`);
-  if (pirateMissionNeedle && objNav) {
-    pirateMissionNeedle.setAttribute("transform", `rotate(${relAngle(objNav.wx, objNav.wz).toFixed(1)} 50 50)`);
+  if (pirateMissionNeedle) {
+    if (objNav) {
+      pirateMissionNeedle.classList.remove("hidden");
+      pirateMissionNeedle.setAttribute("transform", `rotate(${relAngle(objNav.wx, objNav.wz).toFixed(1)} 50 50)`);
+    } else {
+      pirateMissionNeedle.classList.add("hidden");
+    }
   }
   if (pirateWaypointNeedle) {
     if (state.waypoint) {
@@ -2080,11 +2089,9 @@ function updateCompasses(playerDeg, objNav) {
   }
 
   const markers = [];
-  if (state.activeQuests.length > 0) {
-    for (const qId of state.activeQuests) {
-      for (const t of getMissionTargetsForQuest(qId)) {
-        markers.push({ glyph: "★", label: t.label, wx: t.wx, wz: t.wz, cls: "solid mission", clamp: true });
-      }
+  if (state.trackedQuest && state.activeQuests.includes(state.trackedQuest)) {
+    for (const t of getMissionTargetsForQuest(state.trackedQuest)) {
+      markers.push({ glyph: "★", label: t.label, wx: t.wx, wz: t.wz, cls: "solid mission", clamp: true });
     }
   } else if (objNav) {
     markers.push({
@@ -2590,8 +2597,12 @@ function frame(now) {
     }
 
     const objNav = getActiveObjectiveForNav();
-    const objDist = Math.round(Math.hypot(player.x - objNav.wx, player.z - objNav.wz));
-    compassTarget.textContent = `${objNav.label} (${objDist}m)`;
+    if (objNav) {
+      const objDist = Math.round(Math.hypot(player.x - objNav.wx, player.z - objNav.wz));
+      compassTarget.textContent = `${objNav.label} (${objDist}m)`;
+    } else {
+      compassTarget.textContent = "Explore the Shattered Ring";
+    }
     updateCompasses(deg, objNav);
   }
 
