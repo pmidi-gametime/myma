@@ -2298,6 +2298,14 @@ menuBtn.addEventListener("click", () => (pauseOpen ? closePauseMenu() : openPaus
 // Controls & Mouse Look
 const keys = {};
 let dragging = false, lastMouseX = 0, lastMouseY = 0;
+let wasPointerLocked = false;
+document.addEventListener("pointerlockchange", () => {
+  const locked = document.pointerLockElement === canvas;
+  if (wasPointerLocked && !locked && !dialogueOpen && !pauseOpen && !betaModalOpen && !caveExiting && startOverlay.classList.contains("hidden")) {
+    openPauseMenu("map");
+  }
+  wasPointerLocked = locked;
+});
 
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("mousedown", (e) => {
