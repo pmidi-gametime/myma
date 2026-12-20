@@ -105,8 +105,8 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
     if (bet) return bet;
   }
 
-  // 5. Standalone Leverage Override (when not turning in a ready quest)
-  if (lev) return lev;
+  // 5. Standalone Leverage Override (when not turning in a ready quest; skip seal leverage if already turned in)
+  if (lev && !(turnedIn && lev.scene_id.includes("_seal"))) return lev;
 
   // 6. Tainted Intro vs Cold Open vs Mission Pitch
   const met = state.metNpcs.includes(npcId);
@@ -269,6 +269,9 @@ const QUEST_SILVER = {
 function completeQuestTurnIn(q, state, npcId, isMessy, silverOverride, logs) {
   state.flags[`${npcId}_quest_turned_in`] = true;
   if (!q) return;
+  if (q.id === "ledger_of_oaths" || q.id === "ashes_of_the_pact") {
+    state.inventory = state.inventory.filter((x) => x !== "pact_seal");
+  }
   state.activeQuests = state.activeQuests.filter((x) => x !== q.id);
   if (!state.completedQuests.includes(q.id)) {
     state.completedQuests.push(q.id);
