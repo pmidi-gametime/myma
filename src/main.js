@@ -2763,7 +2763,7 @@ menuBtn.addEventListener("click", () => (pauseOpen ? closePauseMenu() : openPaus
 
 // Controls & Mouse Look
 const keys = {};
-let dragging = false, lastMouseX = 0, lastMouseY = 0;
+let lastMouseX = null, lastMouseY = null;
 let wasPointerLocked = false;
 document.addEventListener("pointerlockchange", () => {
   const locked = document.pointerLockElement === canvas;
@@ -2801,38 +2801,48 @@ canvas.addEventListener("mousedown", (e) => {
     if (near) openNpcDialogue(near);
     return;
   }
-  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
-    try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
-  }
-  dragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+  lastMouseX = e.clientX; lastMouseY = e.clientY;
 });
-window.addEventListener("mouseup", () => { dragging = false; });
+window.addEventListener("blur", () => { lastMouseX = null; lastMouseY = null; });
+document.addEventListener("mouseleave", () => { lastMouseX = null; lastMouseY = null; });
 
 window.addEventListener("mousemove", (e) => {
   if (conduitCutscene) {
     const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
-    if (document.pointerLockElement === canvas) {
+    const locked = document.pointerLockElement === canvas || document.pointerLockElement === document.body;
+    if (locked) {
       conduitCutscene.yaw -= e.movementX * 0.0024 * sens;
       conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - e.movementY * 0.0022 * sens * ySign));
-    } else if (dragging) {
-      const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+    } else {
+      if (lastMouseX !== null) {
+        const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+        if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+          conduitCutscene.yaw -= dx * 0.0036 * sens;
+          conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - dy * 0.0032 * sens * ySign));
+        }
+      }
       lastMouseX = e.clientX; lastMouseY = e.clientY;
-      conduitCutscene.yaw -= dx * 0.004 * sens;
-      conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - dy * 0.004 * sens * ySign));
     }
     return;
   }
-  if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) return;
+  if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) {
+    lastMouseX = null; lastMouseY = null;
+    return;
+  }
   const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
   const locked = document.pointerLockElement === canvas || document.pointerLockElement === document.body;
   if (locked) {
     player.yaw -= e.movementX * 0.0024 * sens;
     player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - e.movementY * 0.0022 * sens * ySign));
-  } else if (dragging) {
-    const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+  } else {
+    if (lastMouseX !== null) {
+      const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+      if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+        player.yaw -= dx * 0.0036 * sens;
+        player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - dy * 0.0032 * sens * ySign));
+      }
+    }
     lastMouseX = e.clientX; lastMouseY = e.clientY;
-    player.yaw -= dx * 0.004 * sens;
-    player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - dy * 0.004 * sens * ySign));
   }
 });
 
