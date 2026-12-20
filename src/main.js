@@ -1,7 +1,7 @@
 // MYMA — Walkable Full-Scale Playable Story Beta (Pure WebGL + Full Quest/Dialogue/Vendor/Finale Loop)
 import { createDefaultState, loadSlot, saveSlot, eraseSlot, migrateSave } from "./state.js";
 import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection, FACTIONS, NPC_FACTION, getChoiceFactionHints } from "./dialogueEngine.js";
-import { loadGlbMesh } from "./glbLoader.js";
+import { loadGlbMesh } from "./glbLoader.js?v=45";
 
 const canvas = document.getElementById("glCanvas");
 const gl = canvas.getContext("webgl", { antialias: true });
@@ -468,10 +468,6 @@ const VILLAGER_MODELS = [
   "rigged_robot", "hotdog_man",
 ];
 const GLB_CACHE = {};
-for (const [key, url] of Object.entries(MODEL_FILES)) {
-  loadGlbMesh(gl, url, 2.85 * (MODEL_HEIGHT_MULT[key] || 1.0)).then((mesh) => { GLB_CACHE[key] = mesh; }).catch((e) => console.warn("GLB load failed:", key, e));
-}
-loadGlbMesh(gl, "./assets/models/man_long_sleeves.glb", 2.85, "death").then((mesh) => { GLB_CACHE.courier_dead = mesh; }).catch((e) => console.warn("GLB load failed: courier_dead", e));
 
 // Poly Pizza CC0 World Structures & Mission Reference Props
 const STRUCT_FILES = {
@@ -494,9 +490,31 @@ const STRUCT_FILES = {
   anvil_forge:    ["./assets/structures/anvil_forge.glb",    1.7],
 };
 const STRUCT_CACHE = {};
-for (const [key, [url, th]] of Object.entries(STRUCT_FILES)) {
-  loadGlbMesh(gl, url, th, "idle", true).then((mesh) => { STRUCT_CACHE[key] = mesh; }).catch((e) => console.warn("Struct load failed:", key, e));
-}
+
+// Sequential non-blocking GLB loader so startup never stalls cursor/input
+(async function runGlbQueue() {
+  const priorityChars = ["courier_dead", "hooded_stranger", "farmer", "adventurer", "man_long_sleeves", "wizard", "eye_fighter"];
+  const priorityStructs = ["wagon_cart", "tavern", "windmill", "house_medieval", "market_stall", "well", "crates", "campfire"];
+  const jobs = [];
+  for (const k of priorityStructs) {
+    const [url, th] = STRUCT_FILES[k];
+    jobs.push(() => loadGlbMesh(gl, url, th, "idle", true).then((m) => { STRUCT_CACHE[k] = m; }));
+  }
+  for (const k of priorityChars) {
+    if (k === "courier_dead") jobs.push(() => loadGlbMesh(gl, "./assets/models/man_long_sleeves.glb", 2.85, "death").then((m) => { GLB_CACHE.courier_dead = m; }));
+    else jobs.push(() => loadGlbMesh(gl, MODEL_FILES[k], 2.85 * (MODEL_HEIGHT_MULT[k] || 1.0)).then((m) => { GLB_CACHE[k] = m; }));
+  }
+  for (const [k, [url, th]] of Object.entries(STRUCT_FILES)) {
+    if (!priorityStructs.includes(k)) jobs.push(() => loadGlbMesh(gl, url, th, "idle", true).then((m) => { STRUCT_CACHE[k] = m; }));
+  }
+  for (const [k, url] of Object.entries(MODEL_FILES)) {
+    if (!priorityChars.includes(k)) jobs.push(() => loadGlbMesh(gl, url, 2.85 * (MODEL_HEIGHT_MULT[k] || 1.0)).then((m) => { GLB_CACHE[k] = m; }));
+  }
+  for (const job of jobs) {
+    try { await job(); } catch (e) { console.warn("GLB load failed:", e); }
+    await new Promise((r) => setTimeout(r, 16));
+  }
+})();
 
 const WORLD_STRUCTURES = (() => {
   const specs = [
@@ -2760,6 +2778,7 @@ document.addEventListener("pointerlockchange", () => {
 
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("mousedown", (e) => {
+  if (!caveExiting && fadeOverlay.classList.contains("active")) fadeOverlay.classList.remove("active");
   if (!startOverlay.classList.contains("hidden") || dialogueOpen || pauseOpen || betaModalOpen) return;
   if (e.button === 2) {
     const near = getNearbyTarget();

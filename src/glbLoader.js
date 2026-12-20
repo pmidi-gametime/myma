@@ -206,9 +206,10 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
       const indices = prim.indices !== undefined ? readAccessor(gltf, bin, prim.indices).data : null;
       const triCount = indices ? indices.length / 3 : posAcc.count / 3;
 
-      const getMat = (vi) => {
+      const m0Buf = new Float32Array(16), m1Buf = new Float32Array(16), m2Buf = new Float32Array(16);
+      const getMat = (vi, out) => {
         if (!hasSkin) return world;
-        const m = new Float32Array(16);
+        out.fill(0);
         let wSum = 0;
         for (let k = 0; k < 4; k++) {
           const w = wgtAcc.data[vi * 4 + k];
@@ -216,9 +217,9 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
           const jm = jointsMats[Math.round(jntAcc.data[vi * 4 + k])];
           if (!jm) continue;
           wSum += w;
-          for (let e = 0; e < 16; e++) m[e] += jm[e] * w;
+          for (let e = 0; e < 16; e++) out[e] += jm[e] * w;
         }
-        return wSum > 0.001 ? m : world;
+        return wSum > 0.001 ? out : world;
       };
       const xformP = (vi, m) => {
         const x = posAcc.data[vi * 3], y = posAcc.data[vi * 3 + 1], z = posAcc.data[vi * 3 + 2];
@@ -254,7 +255,7 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
         const i0 = indices ? indices[t * 3] : t * 3;
         const i1 = indices ? indices[t * 3 + 1] : t * 3 + 1;
         const i2 = indices ? indices[t * 3 + 2] : t * 3 + 2;
-        const m0 = getMat(i0), m1 = getMat(i1), m2 = getMat(i2);
+        const m0 = getMat(i0, m0Buf), m1 = getMat(i1, m1Buf), m2 = getMat(i2, m2Buf);
         const p0 = xformP(i0, m0), p1 = xformP(i1, m1), p2 = xformP(i2, m2);
         let n0, n1, n2;
         if (normAcc) {
