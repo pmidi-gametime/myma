@@ -3240,8 +3240,8 @@ function frame(now) {
       return;
     }
     const b = charObj.build || "normal";
-    const wS = b === "tall_skinny" ? 0.84 : b === "short_stout" ? 1.24 : b === "broad" ? 1.15 : 1.0;
     const hS = charObj.hScale || 1.0;
+    const wS = hS * (b === "tall_skinny" ? 0.94 : b === "short_stout" ? 1.12 : b === "broad" ? 1.08 : 1.0);
     const moving = charObj.wait <= 0 && !charObj.slumped;
     const bob = moving ? Math.abs(Math.sin(charObj.walkPhase)) * 0.09 : 0;
     const tilt = moving ? Math.sin(charObj.walkPhase) * 0.05 : 0;
