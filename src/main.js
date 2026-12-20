@@ -308,6 +308,7 @@ const FS_SRC = `
   uniform vec3 uLanternPos; uniform float uLanternStrength;
   uniform vec3 uFirePos; uniform float uFireStrength; uniform float uAlpha;
   uniform float uFoliageCutout;
+  uniform float uConduitY; uniform float uConduitStrength;
   void main() {
     if (uFoliageCutout > 0.5) {
       vec2 cell = fract(vec2((vWorldPos.x + vWorldPos.z) * 2.4, vWorldPos.y * 2.8)) - 0.5;
@@ -321,6 +322,8 @@ const FS_SRC = `
     light += vec3(1.0, 0.72, 0.34) * max(dot(N, normalize(lVec)), 0.2) * (uLanternStrength / (1.0 + 0.03 * lDist + 0.008 * lDist * lDist));
     vec3 fVec = uFirePos - vWorldPos; float fDist = length(fVec);
     light += vec3(1.0, 0.45, 0.12) * max(dot(N, normalize(fVec)), 0.2) * (uFireStrength / (1.0 + 0.04 * fDist + 0.01 * fDist * fDist));
+    vec3 cVec = vec3(0.0, uConduitY, 0.0) - vWorldPos; float cDist = length(cVec);
+    light += vec3(0.24, 0.84, 1.0) * (uConduitStrength / (1.0 + 0.015 * cDist + 0.0022 * cDist * cDist));
     vec3 lit = vColor * light + vColor * vEmissive;
     float fog = 1.0 - exp(-pow(length(uCamPos - vWorldPos) * uFogDensity, 2.0));
     gl_FragColor = vec4(mix(lit, uFogColor, clamp(fog, 0.0, 1.0)), uAlpha);
@@ -362,6 +365,8 @@ const loc = {
   uWindTime: gl.getUniformLocation(prog, "uWindTime"),
   uSwayAmp: gl.getUniformLocation(prog, "uSwayAmp"),
   uFoliageCutout: gl.getUniformLocation(prog, "uFoliageCutout"),
+  uConduitY: gl.getUniformLocation(prog, "uConduitY"),
+  uConduitStrength: gl.getUniformLocation(prog, "uConduitStrength"),
 };
 
 // ---------------------------------------------------------------------------
@@ -608,6 +613,33 @@ const BACKGROUND_NPCS = (() => {
     seq++;
   }
   return list;
+})();
+
+const MONUMENT_ORBS = (() => {
+  const orbs = [];
+  const cols = [[0.24, 0.88, 1.0], [0.46, 0.94, 1.0], [0.18, 0.68, 0.98]];
+  const [wsX, wsZ] = toWorld(6, 98);
+  const [monX, monZ] = toWorld(126, -58);
+  const sites = [
+    { x: 0, z: 0, y0: getHeight(0, 0) + 1.5, count: 28, rMin: 4, rMax: 25, hSpan: 11.5 },
+    { x: wsX, z: wsZ, y0: getHeight(wsX, wsZ) + 1.2, count: 10, rMin: 1.8, rMax: 4.8, hSpan: 4.6 },
+    { x: monX, z: monZ, y0: getHeight(monX, monZ) + 1.4, count: 10, rMin: 2.2, rMax: 5.5, hSpan: 7.0 },
+  ];
+  sites.forEach((s, si) => {
+    for (let i = 0; i < s.count; i++) {
+      const h1 = hash2(i + si * 50, 911), h2 = hash2(i + si * 50, 919), h3 = hash2(i + si * 50, 929);
+      orbs.push({
+        cx: s.x, cz: s.z, yBase: s.y0 + h1 * s.hSpan,
+        r: s.rMin + h2 * (s.rMax - s.rMin),
+        ang0: h3 * Math.PI * 2,
+        speed: (i % 2 ? 1 : -1) * (0.45 + h1 * 0.85),
+        size: 0.14 + Math.pow(h2, 1.4) * 0.30,
+        phase: h3 * 6.28,
+        col: cols[i % cols.length],
+      });
+    }
+  });
+  return orbs;
 })();
 
 function updateWanderer(p, dt, isFrozen) {
@@ -1225,6 +1257,33 @@ const CRITTERS = (() => {
     });
   }
   return list;
+})();
+
+const MONUMENT_ORBS = (() => {
+  const orbs = [];
+  const cols = [[0.24, 0.88, 1.0], [0.46, 0.94, 1.0], [0.18, 0.68, 0.98]];
+  const [wsX, wsZ] = toWorld(6, 98);
+  const [monX, monZ] = toWorld(126, -58);
+  const sites = [
+    { x: 0, z: 0, y0: getHeight(0, 0) + 1.5, count: 28, rMin: 4, rMax: 25, hSpan: 11.5 },
+    { x: wsX, z: wsZ, y0: getHeight(wsX, wsZ) + 1.2, count: 10, rMin: 1.8, rMax: 4.8, hSpan: 4.6 },
+    { x: monX, z: monZ, y0: getHeight(monX, monZ) + 1.4, count: 10, rMin: 2.2, rMax: 5.5, hSpan: 7.0 },
+  ];
+  sites.forEach((s, si) => {
+    for (let i = 0; i < s.count; i++) {
+      const h1 = hash2(i + si * 50, 911), h2 = hash2(i + si * 50, 919), h3 = hash2(i + si * 50, 929);
+      orbs.push({
+        cx: s.x, cz: s.z, yBase: s.y0 + h1 * s.hSpan,
+        r: s.rMin + h2 * (s.rMax - s.rMin),
+        ang0: h3 * Math.PI * 2,
+        speed: (i % 2 ? 1 : -1) * (0.45 + h1 * 0.85),
+        size: 0.14 + Math.pow(h2, 1.4) * 0.30,
+        phase: h3 * 6.28,
+        col: cols[i % cols.length],
+      });
+    }
+  });
+  return orbs;
 })();
 
 function buildCaveMesh() {
@@ -2679,7 +2738,11 @@ function frame(now) {
   const warm = Math.sin(dl * Math.PI);
   const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const baseFog = mix3([0.04, 0.07, 0.14], [0.58, 0.72, 0.86], dl);
-  const fogCol = mix3(baseFog, [0.76, 0.46, 0.30], warm * 0.45);
+  const dCraterNow = Math.hypot(player.x * DIORAMA_SCALE, player.z * DIORAMA_SCALE);
+  const craterMist = (!onTitle && dCraterNow < 30)
+    ? (1 - dCraterNow / 30) * Math.max(0, Math.min(1, (8 - player.y) / 18))
+    : 0;
+  const fogCol = mix3(mix3(baseFog, [0.76, 0.46, 0.30], warm * 0.45), [0.14, 0.32, 0.42], craterMist * 0.48);
   gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
@@ -2726,12 +2789,18 @@ function frame(now) {
   gl.uniform3f(loc.uSunColor, sunCol[0], sunCol[1], sunCol[2]);
   gl.uniform3f(loc.uAmbientSky, ambSky[0], ambSky[1], ambSky[2]);
   gl.uniform3f(loc.uAmbientGround, ambGnd[0], ambGnd[1], ambGnd[2]);
+  const finalFogDensity = onTitle ? 0.0013 : (0.0055 + (0.0032 - 0.0055) * dl + craterMist * 0.010);
   gl.uniform3f(loc.uFogColor, fogCol[0], fogCol[1], fogCol[2]);
-  gl.uniform1f(loc.uFogDensity, onTitle ? 0.0013 : (0.0055 + (0.0032 - 0.0055) * dl));
+  gl.uniform1f(loc.uFogDensity, finalFogDensity);
 
   const flicker = 1 + Math.sin(now * 0.013) * 0.1 + Math.sin(now * 0.029) * 0.06;
   gl.uniform3f(loc.uLanternPos, player.x, player.y - 0.3, player.z);
   gl.uniform1f(loc.uLanternStrength, !onTitle && state.lanternLit ? 3.2 * flicker : 0.0);
+
+  const conduitY = getHeight(0, 0) + 3.0;
+  const conduitPulse = 2.6 + Math.sin(now * 0.0024) * 1.6;
+  gl.uniform1f(loc.uConduitY, conduitY);
+  gl.uniform1f(loc.uConduitStrength, conduitPulse);
 
   const [cartX, cartZ] = toWorld(-6, 110);
   const cartY = getHeight(cartX, cartZ);
@@ -2745,7 +2814,7 @@ function frame(now) {
     gl.uniformMatrix4fv(loc.uView, false, mat4View(0, 0, 0, camYaw, camPitch));
     gl.uniform1f(loc.uFogDensity, 0.0);
     drawBuffers(starMesh);
-    gl.uniform1f(loc.uFogDensity, 0.0055);
+    gl.uniform1f(loc.uFogDensity, finalFogDensity);
     gl.uniformMatrix4fv(loc.uView, false, view);
     gl.enable(gl.CULL_FACE);
     gl.depthMask(true);
@@ -2807,6 +2876,19 @@ function frame(now) {
 
   // Ambient Wildlife (Butterflies, Frogs, Foxes by Day; Fireflies at Night)
   const tSec = now * 0.001;
+  // Pulsing Great Conduit Core + Swirling Blue Monument Sprites
+  if (Math.hypot(camX, camZ) < 210) {
+    const coreScale = 0.75 + Math.sin(now * 0.0024) * 0.28;
+    dyn.addPyramid(0, conduitY - 0.4, 0, coreScale, coreScale * 1.8, 4, [0.42, 0.92, 1.0], 1.6 + Math.sin(now * 0.0024) * 0.6);
+  }
+  for (const orb of MONUMENT_ORBS) {
+    if (Math.hypot(camX - orb.cx, camZ - orb.cz) > 165) continue;
+    const a = orb.ang0 + tSec * orb.speed;
+    const ox = orb.cx + Math.cos(a) * orb.r;
+    const oz = orb.cz + Math.sin(a) * orb.r;
+    const oy = orb.yBase + Math.sin(tSec * 1.8 + orb.phase) * 0.9;
+    dyn.addPyramid(ox, oy, oz, orb.size, orb.size * 1.9, 4, orb.col, 1.85);
+  }
   for (const c of CRITTERS) {
     if (c.type === "gator") {
       if (canWander) updateWanderer(c, dt, false);
