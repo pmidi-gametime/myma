@@ -2791,6 +2791,7 @@ function frame(now) {
     gl.uniform1f(loc.uFogDensity, 0.045);
     gl.uniform3f(loc.uLanternPos, 0, 0, 0);
     gl.uniform1f(loc.uLanternStrength, 0.0);
+    gl.uniform1f(loc.uConduitStrength, 0.0);
     const caveFlicker = 1 + Math.sin(now * 0.011) * 0.08;
     gl.uniform3f(loc.uFirePos, 0, 2.2, -33.5);
     gl.uniform1f(loc.uFireStrength, 2.2 * caveFlicker);
