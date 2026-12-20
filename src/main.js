@@ -414,6 +414,39 @@ class MeshBuilder {
       this.pushTri(center, [cx+Math.cos(a1)*rx, y, cz+Math.sin(a1)*rz], [cx+Math.cos(a0)*rx, y, cz+Math.sin(a0)*rz], color, emissive, [0,1,0]);
     }
   }
+  addFrustum(cx, baseY, cz, rBot, rTop, h, sides, color, emissive = 0, rotY = 0) {
+    for (let i = 0; i < sides; i++) {
+      const a0 = rotY + (i/sides)*Math.PI*2, a1 = rotY + ((i+1)/sides)*Math.PI*2;
+      const b0 = [cx + Math.cos(a0)*rBot, baseY, cz + Math.sin(a0)*rBot];
+      const b1 = [cx + Math.cos(a1)*rBot, baseY, cz + Math.sin(a1)*rBot];
+      const t0 = [cx + Math.cos(a0)*rTop, baseY + h, cz + Math.sin(a0)*rTop];
+      const t1 = [cx + Math.cos(a1)*rTop, baseY + h, cz + Math.sin(a1)*rTop];
+      if (rBot > 0.001) {
+        this.pushTri(b0, t0, t1, color, emissive);
+        this.pushTri(b0, t1, b1, color, emissive);
+      } else {
+        this.pushTri([cx, baseY, cz], t0, t1, color, emissive);
+      }
+      if (rTop > 0.001) this.pushTri([cx, baseY + h, cz], t1, t0, color, emissive, [0, 1, 0]);
+    }
+  }
+  addSphere(cx, cy, cz, rx, ry, rz, color, emissive = 0) {
+    const segs = 6, rings = 3;
+    for (let ir = 0; ir < rings; ir++) {
+      const p0 = -Math.PI * 0.5 + (ir / rings) * Math.PI;
+      const p1 = -Math.PI * 0.5 + ((ir + 1) / rings) * Math.PI;
+      const cp0 = Math.cos(p0), sp0 = Math.sin(p0), cp1 = Math.cos(p1), sp1 = Math.sin(p1);
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const v00 = [cx + Math.cos(a0)*cp0*rx, cy + sp0*ry, cz + Math.sin(a0)*cp0*rz];
+        const v10 = [cx + Math.cos(a1)*cp0*rx, cy + sp0*ry, cz + Math.sin(a1)*cp0*rz];
+        const v01 = [cx + Math.cos(a0)*cp1*rx, cy + sp1*ry, cz + Math.sin(a0)*cp1*rz];
+        const v11 = [cx + Math.cos(a1)*cp1*rx, cy + sp1*ry, cz + Math.sin(a1)*cp1*rz];
+        if (ir > 0) this.pushTri(v00, v01, v11, color, emissive);
+        if (ir < rings - 1) this.pushTri(v00, v11, v10, color, emissive);
+      }
+    }
+  }
   upload() {
     const make = (arr) => {
       const b = gl.createBuffer();
@@ -434,22 +467,22 @@ const VENDOR_MAP = {
 };
 
 const NPC_PLACEMENTS = [
-  { id: "courier",  name: "Dying Pact Courier", dx: -3,   dz: 109, coat: [0.35, 0.28, 0.22], skin: [0.80, 0.64, 0.56], hairCol: [0.24, 0.16, 0.12], eyeCol: [0.15, 0.15, 0.18], head: "hair",   prop: "satchel", slumped: true, trait: "courier_x" },
-  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles" },
-  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.78, 0.54, 0.40], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache" },
-  { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.22, 0.44, 0.62], skin: [0.76, 0.62, 0.46], hairCol: [0.14, 0.12, 0.16], eyeCol: [0.22, 0.78, 0.94], head: "bun",    prop: "scroll",  trait: "cyan_glasses" },
-  { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.84, 0.68, 0.58], hairCol: [0.26, 0.22, 0.20], eyeCol: [0.36, 0.46, 0.58], head: "helm",   prop: "spear",   trait: "cheek_scar" },
-  { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.48, 0.22, 0.14], skin: [0.72, 0.50, 0.34], hairCol: [0.76, 0.26, 0.10], eyeCol: [0.46, 0.28, 0.14], head: "hair",   prop: "hammer",  trait: "full_beard" },
-  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.95, 0.88, 0.86], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint" },
-  { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.72, 0.48, 0.14], skin: [0.58, 0.40, 0.24], hairCol: [0.16, 0.12, 0.10], eyeCol: [0.90, 0.70, 0.22], head: "turban", prop: "staff",   trait: "monocle_goatee" },
-  { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache" },
-  { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil" },
-  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", trait: "freckles" },
-  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.86, 0.82, 0.66], hairCol: [0.32, 0.30, 0.22], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   trait: "goggles" },
-  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.88, 0.82, 0.80], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   trait: "dark_kohl" },
-  { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.20, 0.50, 0.24], skin: [0.32, 0.20, 0.14], hairCol: [0.16, 0.14, 0.12], eyeCol: [0.94, 0.78, 0.24], head: "crown",  prop: "staff",   trait: "gold_rune" },
-  { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.24, 0.42, 0.20], skin: [0.70, 0.48, 0.36], hairCol: [0.34, 0.20, 0.12], eyeCol: [0.32, 0.68, 0.28], head: "hood",   prop: "spear",   trait: "war_paint" },
-  { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.36, 0.20, 0.48], skin: [0.28, 0.18, 0.14], hairCol: [0.10, 0.08, 0.12], eyeCol: [0.78, 0.56, 0.98], head: "hood",   prop: "lantern", trait: "silver_scar" },
+  { id: "courier",  name: "Dying Pact Courier", dx: -3,   dz: 109, coat: [0.35, 0.28, 0.22], skin: [0.80, 0.64, 0.56], hairCol: [0.24, 0.16, 0.12], eyeCol: [0.15, 0.15, 0.18], head: "hair",   prop: "satchel", slumped: true, trait: "courier_x", species: "human", build: "normal", hScale: 1.0 },
+  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles",      species: "human",   build: "tall_skinny", hScale: 1.08 },
+  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.78, 0.54, 0.40], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache",    species: "human",   build: "short_stout", hScale: 0.84 },
+  { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.22, 0.44, 0.62], skin: [0.76, 0.62, 0.46], hairCol: [0.14, 0.12, 0.16], eyeCol: [0.22, 0.78, 0.94], head: "bun",    prop: "scroll",  trait: "cyan_glasses",    species: "human",   build: "normal",      hScale: 0.90 },
+  { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.46, 0.48, 0.54], hairCol: [0.26, 0.26, 0.30], eyeCol: [0.96, 0.52, 0.18], head: "helm",   prop: "spear",   trait: "cheek_scar",      species: "wolf",    build: "broad",       hScale: 1.16 },
+  { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.48, 0.22, 0.14], skin: [0.68, 0.48, 0.34], hairCol: [0.76, 0.26, 0.10], eyeCol: [0.92, 0.70, 0.24], head: "hair",   prop: "hammer",  trait: "full_beard",      species: "ram",     build: "short_stout", hScale: 0.82 },
+  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.95, 0.88, 0.86], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint",     species: "human",   build: "tall_skinny", hScale: 1.12 },
+  { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.72, 0.48, 0.14], skin: [0.62, 0.44, 0.24], hairCol: [0.16, 0.12, 0.10], eyeCol: [0.96, 0.78, 0.22], head: "turban", prop: "staff",   trait: "monocle_goatee",  species: "falcon",  build: "tall_skinny", hScale: 1.18 },
+  { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache", species: "human",   build: "short_stout", hScale: 0.88 },
+  { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil",            species: "human",   build: "normal",      hScale: 0.96 },
+  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", trait: "freckles",        species: "human",   build: "normal",      hScale: 0.92 },
+  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.36, 0.56, 0.34], hairCol: [0.20, 0.34, 0.18], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   trait: "goggles",         species: "lizard",  build: "tall_skinny", hScale: 1.06 },
+  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.20, 0.19, 0.24], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   trait: "dark_kohl",       species: "raven",   build: "tall_skinny", hScale: 1.10 },
+  { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.20, 0.50, 0.24], skin: [0.42, 0.28, 0.18], hairCol: [0.16, 0.14, 0.12], eyeCol: [0.94, 0.78, 0.24], head: "crown",  prop: "staff",   trait: "gold_rune",       species: "stag",    build: "tall_skinny", hScale: 1.22 },
+  { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.24, 0.42, 0.20], skin: [0.80, 0.38, 0.14], hairCol: [0.34, 0.20, 0.12], eyeCol: [0.32, 0.88, 0.36], head: "hood",   prop: "spear",   trait: "war_paint",       species: "fox",     build: "normal",      hScale: 1.00 },
+  { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.36, 0.20, 0.48], skin: [0.18, 0.16, 0.22], hairCol: [0.10, 0.08, 0.12], eyeCol: [0.78, 0.56, 0.98], head: "hood",   prop: "lantern", trait: "silver_scar",     species: "panther", build: "normal",      hScale: 0.98 },
 ].map((n, idx) => {
   const [wx, wz] = toWorld(n.dx, n.dz);
   const wy = n.deckY !== undefined ? n.deckY : getHeight(wx, wz);
@@ -546,6 +579,7 @@ const BG_SKINS = [
 const BG_HEADS = ["hair", "hood", "hat", "bun", "silver", "turban"];
 const BG_PROPS = ["satchel", "scroll", "staff", "lantern", "satchel", "hammer"];
 
+const BG_BUILDS = ["normal", "tall_skinny", "short_stout", "broad"];
 const BACKGROUND_NPCS = (() => {
   const list = [];
   let seq = 0;
@@ -575,6 +609,8 @@ const BACKGROUND_NPCS = (() => {
         head: BG_HEADS[(seq * 5) % BG_HEADS.length],
         prop: BG_PROPS[(seq * 7) % BG_PROPS.length],
         faceStyle: seq % 6,
+        build: BG_BUILDS[seq % BG_BUILDS.length],
+        hScale: 0.78 + hash2(seq, 93) * 0.42,
       });
       seq++;
     }
@@ -609,6 +645,8 @@ const BACKGROUND_NPCS = (() => {
       head: BG_HEADS[(seq * 5) % BG_HEADS.length],
       prop: BG_PROPS[(seq * 7) % BG_PROPS.length],
       faceStyle: seq % 6,
+      build: BG_BUILDS[seq % BG_BUILDS.length],
+      hScale: 0.78 + hash2(seq, 93) * 0.42,
     });
     seq++;
   }
@@ -655,12 +693,24 @@ function updateWanderer(p, dt, isFrozen) {
 }
 
 function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
-  const { wx: x, wy: y, wz: z, coat, skin, head, prop, slumped, faceStyle = 0, trait } = npc;
+  const { wx: x, wy: y, wz: z, coat, skin, head, prop, slumped, faceStyle = 0, trait, species = "human", build = "normal", hScale = 1.0 } = npc;
   const hairCol = npc.hairCol || (head === "silver" ? [0.78, 0.80, 0.84] : [0.22, 0.16, 0.14]);
   const eyeCol = npc.eyeCol || [0.10, 0.12, 0.16];
   const cos = Math.cos(rotY), sin = Math.sin(rotY);
+  const wS = build === "tall_skinny" ? 0.80 : build === "short_stout" ? 1.28 : build === "broad" ? 1.16 : 1.0;
+  const hS = hScale;
+  const pt = (lx, ly, lz) => [x + lx * wS * cos + lz * wS * sin, y + ly * hS, z - lx * wS * sin + lz * wS * cos];
   const box = (lx, ly, lz, sx, sy, sz, col, em = 0, extraRot = 0) => {
-    mb.addBox(x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos, sx, sy, sz, col, em, -rotY + extraRot);
+    const [wx, wy, wz] = pt(lx, ly, lz);
+    mb.addBox(wx, wy, wz, sx * wS, sy * hS, sz * wS, col, em, -rotY + extraRot);
+  };
+  const frust = (lx, ly, lz, rb, rt, h, sides, col, em = 0) => {
+    const [wx, wy, wz] = pt(lx, ly, lz);
+    mb.addFrustum(wx, wy, wz, rb * wS, rt * wS, h * hS, sides, col, em, -rotY);
+  };
+  const sphere = (lx, ly, lz, rx, ry, rz, col, em = 0) => {
+    const [wx, wy, wz] = pt(lx, ly, lz);
+    mb.addSphere(wx, wy, wz, rx * wS, ry * hS, rz * wS, col, em);
   };
 
   if (slumped) {
@@ -669,123 +719,173 @@ function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
     const bloodBright = [0.78, 0.08, 0.06];
     mb.addDisc(x + 0.15, y + 0.06, z + 0.18, 1.05, 0.72, 14, blood);
     mb.addDisc(x - 0.55, y + 0.07, z - 0.22, 0.48, 0.38, 10, bloodBright);
-    box(-0.75, 0.18, -0.18, 0.85, 0.26, 0.26, [0.18, 0.15, 0.13]); // left leg
-    box(-0.75, 0.18, 0.18, 0.85, 0.26, 0.26, [0.18, 0.15, 0.13]);  // right leg
-    box(0.05, 0.26, 0, 0.98, 0.42, 0.76, coat);                    // torso lying down
-    box(0.02, 0.48, 0.08, 0.44, 0.04, 0.36, bloodBright);          // tunic blood stain
-    box(0.10, 0.20, -0.54, 0.28, 0.22, 0.62, coat);                // splayed left arm
-    box(0.22, 0.20, 0.54, 0.28, 0.22, 0.62, coat);                 // splayed right arm
-    box(-0.18, 0.26, -0.46, 0.32, 0.36, 0.26, [0.52, 0.36, 0.20]); // leather satchel
-    // Head facing up (+y) with one bold X-eye & blood on cheek
-    box(0.78, 0.32, 0, 0.52, 0.50, 0.52, skin);
-    box(0.95, 0.35, 0, 0.22, 0.52, 0.54, hairCol);
-    box(0.76, 0.585, -0.11, 0.14, 0.03, 0.035, [0.08, 0.05, 0.05], 0, 0.78);  // X-eye bar 1
-    box(0.76, 0.585, -0.11, 0.14, 0.03, 0.035, [0.08, 0.05, 0.05], 0, -0.78); // X-eye bar 2
-    box(0.76, 0.58, 0.12, 0.04, 0.025, 0.11, [0.16, 0.12, 0.12]);            // half-shut other eye
-    box(0.65, 0.58, 0.02, 0.05, 0.03, 0.14, [0.42, 0.18, 0.18]);             // grimace mouth
-    box(0.68, 0.57, -0.14, 0.12, 0.03, 0.10, bloodBright);                   // cheek blood
+    box(-0.75, 0.18, -0.18, 0.85, 0.26, 0.26, [0.18, 0.15, 0.13]);
+    box(-0.75, 0.18, 0.18, 0.85, 0.26, 0.26, [0.18, 0.15, 0.13]);
+    box(0.05, 0.26, 0, 0.98, 0.42, 0.76, coat);
+    box(0.02, 0.48, 0.08, 0.44, 0.04, 0.36, bloodBright);
+    box(0.10, 0.20, -0.54, 0.28, 0.22, 0.62, coat);
+    box(0.22, 0.20, 0.54, 0.28, 0.22, 0.62, coat);
+    box(-0.18, 0.26, -0.46, 0.32, 0.36, 0.26, [0.52, 0.36, 0.20]);
+    sphere(0.78, 0.32, 0, 0.27, 0.26, 0.27, skin);
+    box(0.95, 0.35, 0, 0.20, 0.48, 0.50, hairCol);
+    box(0.76, 0.585, -0.11, 0.14, 0.03, 0.035, [0.08, 0.05, 0.05], 0, 0.78);
+    box(0.76, 0.585, -0.11, 0.14, 0.03, 0.035, [0.08, 0.05, 0.05], 0, -0.78);
+    box(0.76, 0.58, 0.12, 0.04, 0.025, 0.11, [0.16, 0.12, 0.12]);
+    box(0.65, 0.58, 0.02, 0.05, 0.03, 0.14, [0.42, 0.18, 0.18]);
+    box(0.68, 0.57, -0.14, 0.12, 0.03, 0.10, bloodBright);
     return;
   }
 
   const sw = Math.sin(walkPhase) * 0.18;
-  // Legs & Torso & Arms
-  box(-0.20, 0.45, sw, 0.25, 0.9, 0.27, [0.18, 0.15, 0.13]);
-  box(0.20, 0.45, -sw, 0.25, 0.9, 0.27, [0.18, 0.15, 0.13]);
-  box(0, 1.35, 0, 0.82, 1.0, 0.48, coat);
-  box(-0.54, 1.32, -sw * 0.8, 0.24, 0.85, 0.26, coat);
-  box(0.54, 1.32, sw * 0.8, 0.24, 0.85, 0.26, coat);
+  const darkTrim = [Math.max(0, coat[0] - 0.12), Math.max(0, coat[1] - 0.12), Math.max(0, coat[2] - 0.12)];
+  // Tapered Boots & Legs
+  frust(-0.19, 0.0, sw, 0.15, 0.11, 0.88, 6, [0.18, 0.14, 0.12]);
+  frust(0.19, 0.0, -sw, 0.15, 0.11, 0.88, 6, [0.18, 0.14, 0.12]);
+  // Stylized Sculpted Torso (V-shape for broad, round belly for stout, flared robe for tall_skinny)
+  if (build === "short_stout") {
+    frust(0, 0.68, 0, 0.54, 0.44, 0.48, 8, coat);
+    sphere(0, 1.32, 0, 0.50, 0.48, 0.40, coat);
+    frust(0, 1.02, 0, 0.49, 0.49, 0.12, 8, darkTrim); // belt
+  } else if (build === "broad") {
+    frust(0, 0.82, 0, 0.36, 0.50, 0.98, 7, coat);
+    sphere(-0.52, 1.72, 0, 0.20, 0.16, 0.20, darkTrim); // pauldrons
+    sphere(0.52, 1.72, 0, 0.20, 0.16, 0.20, darkTrim);
+  } else if (build === "tall_skinny") {
+    frust(0, 0.48, 0, 0.48, 0.32, 1.32, 8, coat); // long flowing flared robe
+    frust(0, 1.24, 0, 0.34, 0.36, 0.10, 8, darkTrim);
+  } else {
+    frust(0, 0.72, 0, 0.44, 0.38, 1.08, 7, coat); // flared tunic
+    frust(0, 1.15, 0, 0.40, 0.40, 0.10, 7, darkTrim);
+  }
+  // Tapered Arms & Hands
+  frust(-0.50, 1.00, -sw * 0.8, 0.10, 0.14, 0.74, 6, coat);
+  frust(0.50, 1.00, sw * 0.8, 0.10, 0.14, 0.74, 6, coat);
+  sphere(-0.50, 0.96, -sw * 0.8, 0.10, 0.10, 0.10, skin);
+  sphere(0.50, 0.96, sw * 0.8, 0.10, 0.10, 0.10, skin);
 
-  // Head + Stylized 3D Face (+z front)
-  box(0, 2.15, 0, 0.52, 0.54, 0.52, skin);
+  // Rounded Low-Poly Head (+z front)
+  sphere(0, 2.16, 0, 0.30, 0.31, 0.29, skin);
   const noseCol = [Math.max(0, skin[0] - 0.11), Math.max(0, skin[1] - 0.11), Math.max(0, skin[2] - 0.10)];
   const lipCol = [Math.max(0, skin[0] - 0.22), Math.max(0, skin[1] - 0.25), Math.max(0, skin[2] - 0.22)];
 
   // Eyes (white sclera + distinct colored iris)
-  box(-0.12, 2.19, 0.264, 0.11, 0.075, 0.025, [0.96, 0.96, 0.94]);
-  box(0.12, 2.19, 0.264, 0.11, 0.075, 0.025, [0.96, 0.96, 0.94]);
-  const eyeEm = (trait === "goggles" || trait === "frost_paint") ? 0.45 : 0;
-  box(-0.11, 2.19, 0.274, 0.06, 0.06, 0.022, eyeCol, eyeEm);
-  box(0.11, 2.19, 0.274, 0.06, 0.06, 0.022, eyeCol, eyeEm);
+  box(-0.11, 2.19, 0.264, 0.10, 0.072, 0.025, [0.96, 0.96, 0.94]);
+  box(0.11, 2.19, 0.264, 0.10, 0.072, 0.025, [0.96, 0.96, 0.94]);
+  const eyeEm = (trait === "goggles" || trait === "frost_paint" || species === "stag" || species === "wolf") ? 0.45 : 0;
+  box(-0.105, 2.19, 0.274, 0.058, 0.058, 0.022, eyeCol, eyeEm);
+  box(0.105, 2.19, 0.274, 0.058, 0.058, 0.022, eyeCol, eyeEm);
 
-  // Expressive Brows, Nose & Mouth
-  box(-0.12, 2.27, 0.268, 0.13, 0.036, 0.025, hairCol);
-  box(0.12, 2.27 + (faceStyle === 3 ? 0.02 : 0), 0.268, 0.13, 0.036, 0.025, hairCol);
-  box(0, 2.125, 0.285, 0.09, 0.11, 0.08, noseCol);
-  box(0, 2.015, 0.268, 0.16, 0.045, 0.03, lipCol);
+  // Mythical Animal-Folk Features (Snouts, Beaks, Ears, Horns, Antlers, Tails)
+  if (species === "stag") {
+    box(0, 2.08, 0.32, 0.16, 0.14, 0.18, noseCol); // muzzle
+    box(-0.24, 2.34, -0.02, 0.18, 0.08, 0.06, skin, 0, 0.4); // ears
+    box(0.24, 2.34, -0.02, 0.18, 0.08, 0.06, skin, 0, -0.4);
+    frust(-0.18, 2.40, 0, 0.04, 0.02, 0.65, 5, [0.52, 0.38, 0.22]); // branching glowing antlers
+    frust(0.18, 2.40, 0, 0.04, 0.02, 0.65, 5, [0.52, 0.38, 0.22]);
+    box(-0.28, 2.86, 0, 0.24, 0.06, 0.06, [0.68, 0.94, 0.48], 0.45, 0.4);
+    box(0.28, 2.86, 0, 0.24, 0.06, 0.06, [0.68, 0.94, 0.48], 0.45, -0.4);
+  } else if (species === "fox" || species === "wolf" || species === "panther") {
+    const snLen = species === "fox" ? 0.24 : 0.20;
+    box(0, 2.08, 0.28 + snLen * 0.4, 0.16, 0.13, snLen, skin); // animal snout
+    box(0, 2.12, 0.30 + snLen * 0.85, 0.07, 0.05, 0.05, [0.10, 0.08, 0.08]); // nose tip
+    frust(-0.17, 2.36, 0, 0.09, 0.01, 0.26, 4, skin); // pointed ears
+    frust(0.17, 2.36, 0, 0.09, 0.01, 0.26, 4, skin);
+    const tailCol = species === "fox" ? [0.95, 0.92, 0.86] : skin;
+    box(sw * 0.7, 0.92, -0.48, 0.14, 0.14, 0.68, tailCol, 0, sw * 0.5); // swishing tail
+  } else if (species === "ram") {
+    box(0, 2.08, 0.30, 0.18, 0.14, 0.16, noseCol);
+    box(-0.30, 2.32, -0.02, 0.16, 0.12, 0.24, [0.46, 0.38, 0.28], 0, 0.3); // curling ram horns
+    box(0.30, 2.32, -0.02, 0.16, 0.12, 0.24, [0.46, 0.38, 0.28], 0, -0.3);
+    box(-0.34, 2.18, 0.08, 0.10, 0.14, 0.14, [0.46, 0.38, 0.28]);
+    box(0.34, 2.18, 0.08, 0.10, 0.14, 0.14, [0.46, 0.38, 0.28]);
+  } else if (species === "falcon" || species === "raven") {
+    const bkCol = species === "falcon" ? [0.92, 0.72, 0.20] : [0.14, 0.14, 0.18];
+    box(0, 2.10, 0.36, 0.12, 0.10, 0.24, bkCol); // curved beak
+    box(0, 2.04, 0.44, 0.08, 0.08, 0.08, bkCol);
+    if (species === "raven") frust(0, 1.56, 0, 0.56, 0.36, 0.34, 7, [0.16, 0.14, 0.20]); // feathered shawl
+  } else if (species === "lizard") {
+    box(0, 2.08, 0.36, 0.18, 0.12, 0.26, skin); // reptilian snout
+    box(0, 2.40, -0.04, 0.06, 0.18, 0.34, [0.24, 0.72, 0.42], 0.2); // dorsal crest
+    box(sw * 0.6, 0.88, -0.52, 0.14, 0.14, 0.78, skin, 0, sw * 0.4); // tail
+  } else {
+    // Human Expressive Brows, Nose & Mouth
+    box(-0.11, 2.27, 0.268, 0.12, 0.034, 0.025, hairCol);
+    box(0.11, 2.27 + (faceStyle === 3 ? 0.02 : 0), 0.268, 0.12, 0.034, 0.025, hairCol);
+    box(0, 2.125, 0.285, 0.085, 0.11, 0.08, noseCol);
+    box(0, 2.015, 0.268, 0.15, 0.045, 0.03, lipCol);
+  }
 
   // Dramatic Bespoke Main NPC Traits (or generic faceStyle for villagers)
   if (trait === "spectacles" || trait === "cyan_glasses") {
     const gc = trait === "cyan_glasses" ? [0.22, 0.85, 0.98] : [0.85, 0.72, 0.34];
-    box(-0.12, 2.19, 0.286, 0.15, 0.11, 0.02, gc, trait === "cyan_glasses" ? 0.35 : 0);
-    box(0.12, 2.19, 0.286, 0.15, 0.11, 0.02, gc, trait === "cyan_glasses" ? 0.35 : 0);
-    box(0, 2.19, 0.286, 0.10, 0.025, 0.02, gc);
+    box(-0.11, 2.19, 0.286, 0.14, 0.10, 0.02, gc, trait === "cyan_glasses" ? 0.35 : 0);
+    box(0.11, 2.19, 0.286, 0.14, 0.10, 0.02, gc, trait === "cyan_glasses" ? 0.35 : 0);
+    box(0, 2.19, 0.286, 0.09, 0.025, 0.02, gc);
   } else if (trait === "big_mustache" || trait === "curled_mustache") {
-    box(0, 2.055, 0.278, 0.30, 0.065, 0.04, hairCol);
+    box(0, 2.055, 0.278, 0.28, 0.06, 0.04, hairCol);
     if (trait === "curled_mustache") {
-      box(-0.16, 2.08, 0.278, 0.06, 0.06, 0.03, hairCol);
-      box(0.16, 2.08, 0.278, 0.06, 0.06, 0.03, hairCol);
+      box(-0.15, 2.08, 0.278, 0.06, 0.06, 0.03, hairCol);
+      box(0.15, 2.08, 0.278, 0.06, 0.06, 0.03, hairCol);
     }
   } else if (trait === "full_beard") {
-    box(0, 1.94, 0.23, 0.48, 0.24, 0.18, hairCol);
-    box(0, 2.05, 0.278, 0.28, 0.06, 0.04, hairCol);
+    box(0, 1.94, 0.23, 0.44, 0.22, 0.18, hairCol);
   } else if (trait === "monocle_goatee") {
-    box(0.12, 2.19, 0.285, 0.14, 0.12, 0.02, [0.94, 0.78, 0.24], 0.25);
-    box(0, 1.92, 0.25, 0.14, 0.16, 0.08, hairCol);
+    box(0.11, 2.19, 0.285, 0.13, 0.11, 0.02, [0.94, 0.78, 0.24], 0.25);
   } else if (trait === "veil") {
-    box(0, 1.99, 0.268, 0.50, 0.22, 0.08, coat);
+    box(0, 1.99, 0.268, 0.46, 0.20, 0.08, coat);
   } else if (trait === "goggles") {
-    box(-0.12, 2.19, 0.286, 0.16, 0.13, 0.04, [0.35, 0.96, 0.52], 0.65);
-    box(0.12, 2.19, 0.286, 0.16, 0.13, 0.04, [0.35, 0.96, 0.52], 0.65);
-    box(0, 2.19, 0.286, 0.12, 0.04, 0.03, [0.22, 0.22, 0.24]);
+    box(-0.11, 2.19, 0.286, 0.15, 0.12, 0.04, [0.35, 0.96, 0.52], 0.65);
+    box(0.11, 2.19, 0.286, 0.15, 0.12, 0.04, [0.35, 0.96, 0.52], 0.65);
   } else if (trait === "frost_paint" || trait === "war_paint" || trait === "dark_kohl") {
     const pc = trait === "frost_paint" ? [0.40, 0.86, 1.0] : trait === "war_paint" ? [0.22, 0.58, 0.24] : [0.16, 0.08, 0.20];
-    box(-0.16, 2.11, 0.268, 0.11, 0.06, 0.02, pc, trait === "frost_paint" ? 0.25 : 0);
-    box(0.16, 2.11, 0.268, 0.11, 0.06, 0.02, pc, trait === "frost_paint" ? 0.25 : 0);
+    box(-0.15, 2.11, 0.268, 0.10, 0.055, 0.02, pc, trait === "frost_paint" ? 0.25 : 0);
+    box(0.15, 2.11, 0.268, 0.10, 0.055, 0.02, pc, trait === "frost_paint" ? 0.25 : 0);
   } else if (trait === "gold_rune") {
     box(0, 2.31, 0.272, 0.09, 0.09, 0.02, [0.98, 0.82, 0.22], 0.55);
   } else if (trait === "cheek_scar" || trait === "silver_scar") {
     const sc = trait === "silver_scar" ? [0.85, 0.88, 0.94] : [0.64, 0.18, 0.18];
-    box(-0.14, 2.16, 0.274, 0.04, 0.22, 0.02, sc, 0, 0.35);
+    box(-0.13, 2.16, 0.274, 0.04, 0.20, 0.02, sc, 0, 0.35);
   } else if (trait === "freckles") {
-    box(-0.16, 2.11, 0.266, 0.09, 0.045, 0.02, [0.58, 0.34, 0.20]);
-    box(0.16, 2.11, 0.266, 0.09, 0.045, 0.02, [0.58, 0.34, 0.20]);
-  } else if (faceStyle === 1 || faceStyle === 4) {
-    box(0, 1.93, 0.24, 0.36, 0.15, 0.12, hairCol);
-    box(0, 2.05, 0.275, 0.22, 0.04, 0.03, hairCol);
-  } else if (faceStyle === 2) {
-    box(-0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]);
-    box(0.17, 2.10, 0.262, 0.08, 0.05, 0.02, [0.85, 0.42, 0.42]);
-  } else if (faceStyle === 3) {
-    box(-0.14, 2.17, 0.272, 0.03, 0.16, 0.02, [0.55, 0.22, 0.22]);
-  } else if (faceStyle === 5) {
-    box(0.12, 2.19, 0.282, 0.12, 0.10, 0.02, [0.88, 0.74, 0.30], 0.15);
+    box(-0.15, 2.11, 0.266, 0.08, 0.04, 0.02, [0.58, 0.34, 0.20]);
+    box(0.15, 2.11, 0.266, 0.08, 0.04, 0.02, [0.58, 0.34, 0.20]);
+  } else if (species === "human") {
+    if (faceStyle === 1 || faceStyle === 4) {
+      box(0, 1.93, 0.24, 0.32, 0.14, 0.12, hairCol);
+      box(0, 2.05, 0.275, 0.20, 0.04, 0.03, hairCol);
+    } else if (faceStyle === 2) {
+      box(-0.16, 2.10, 0.262, 0.07, 0.045, 0.02, [0.85, 0.42, 0.42]);
+      box(0.16, 2.10, 0.262, 0.07, 0.045, 0.02, [0.85, 0.42, 0.42]);
+    } else if (faceStyle === 3) {
+      box(-0.13, 2.17, 0.272, 0.03, 0.15, 0.02, [0.55, 0.22, 0.22]);
+    } else if (faceStyle === 5) {
+      box(0.11, 2.19, 0.282, 0.11, 0.09, 0.02, [0.88, 0.74, 0.30], 0.15);
+    }
   }
 
   // Headgear
-  if (head === "helm") box(0, 2.42, 0, 0.58, 0.34, 0.58, [0.64, 0.70, 0.78]);
-  else if (head === "turban") box(0, 2.45, 0, 0.66, 0.34, 0.66, [0.88, 0.76, 0.48]);
-  else if (head === "hood") mb.addPyramid(x, y + 2.25, z, 0.44, 0.45, 5, coat);
-  else if (head === "hat") box(0, 2.44, 0, 0.78, 0.14, 0.78, [0.36, 0.24, 0.14]);
-  else if (head === "crown") box(0, 2.46, 0, 0.56, 0.20, 0.56, [0.58, 0.86, 0.44], 0.2);
-  else if (head === "silver") box(0, 2.40, 0, 0.58, 0.24, 0.58, hairCol);
-  else box(0, 2.42, 0, 0.56, 0.24, 0.56, hairCol);
+  if (head === "helm") frust(0, 2.26, 0, 0.33, 0.24, 0.30, 6, [0.64, 0.70, 0.78]);
+  else if (head === "turban") sphere(0, 2.42, 0, 0.35, 0.19, 0.35, [0.88, 0.76, 0.48]);
+  else if (head === "hood") frust(0, 2.22, 0, 0.40, 0.04, 0.48, 6, coat);
+  else if (head === "hat") { frust(0, 2.38, 0, 0.46, 0.42, 0.08, 8, [0.36, 0.24, 0.14]); frust(0, 2.44, 0, 0.24, 0.18, 0.20, 7, [0.36, 0.24, 0.14]); }
+  else if (head === "crown") frust(0, 2.36, 0, 0.30, 0.34, 0.18, 6, [0.58, 0.86, 0.44], 0.25);
+  else if (species === "human") sphere(0, 2.28, -0.02, 0.30, 0.22, 0.30, hairCol);
 
   // Held Props
   if (prop === "staff") {
-    box(0.68, 1.4, 0.1, 0.12, 2.8, 0.12, [0.42, 0.28, 0.16]);
-    box(0.68, 2.85, 0.1, 0.26, 0.26, 0.26, [0.35, 0.90, 1.0], 0.85);
+    frust(0.64, 0.0, 0.1, 0.06, 0.05, 2.8, 5, [0.42, 0.28, 0.16]);
+    sphere(0.64, 2.85, 0.1, 0.15, 0.18, 0.15, [0.35, 0.90, 1.0], 0.85);
   } else if (prop === "spear") {
-    box(0.68, 1.5, 0.1, 0.11, 3.0, 0.11, [0.36, 0.24, 0.14]);
-    mb.addPyramid(x + 0.68 * cos + 0.1 * sin, y + 3.0, z - 0.68 * sin + 0.1 * cos, 0.18, 0.45, 4, [0.74, 0.80, 0.88]);
+    frust(0.64, 0.0, 0.1, 0.05, 0.04, 3.0, 5, [0.36, 0.24, 0.14]);
+    frust(0.64, 3.0, 0.1, 0.12, 0.01, 0.45, 4, [0.74, 0.80, 0.88]);
   } else if (prop === "lantern") {
-    box(-0.65, 1.05, 0.2, 0.24, 0.34, 0.24, [1.0, 0.80, 0.35], 0.9);
+    box(-0.62, 1.05, 0.2, 0.22, 0.32, 0.22, [1.0, 0.80, 0.35], 0.9);
   } else if (prop === "hammer") {
-    box(0.64, 1.2, 0.2, 0.14, 1.4, 0.14, [0.4, 0.26, 0.14]);
-    box(0.64, 1.85, 0.2, 0.46, 0.28, 0.28, [0.55, 0.58, 0.64]);
+    frust(0.62, 0.5, 0.2, 0.06, 0.06, 1.4, 5, [0.4, 0.26, 0.14]);
+    box(0.62, 1.85, 0.2, 0.44, 0.26, 0.26, [0.55, 0.58, 0.64]);
   } else if (prop === "vials") {
     box(0.45, 1.2, 0.26, 0.20, 0.24, 0.14, [0.35, 0.95, 0.65], 0.7);
   } else {
-    box(-0.48, 1.05, -0.1, 0.26, 0.38, 0.32, [0.52, 0.36, 0.20]);
+    box(-0.44, 1.05, -0.1, 0.24, 0.34, 0.28, [0.52, 0.36, 0.20]);
   }
 }
 
@@ -1752,9 +1852,16 @@ function renderNpcFaceSvg(npc, muted = false) {
     : p.head === "hat" ? `<ellipse cx="36" cy="19" rx="26" ry="5" fill="#5c3d24"/><rect x="23" y="10" width="26" height="10" rx="3" fill="#5c3d24"/>`
     : p.head === "crown" ? `<path d="M18,23 L24,12 L30,20 L36,10 L42,20 L48,12 L54,23 Z" fill="#94db70"/>`
     : `<path d="M17,28 Q36,10 55,28 Z" fill="${hair}"/>`;
+  const sp = p.species || "human";
+  let spOverlay = "";
+  if (sp === "stag") spOverlay = `<path d="M22,18 L14,4 M18,12 L10,10 M50,18 L58,4 M54,12 L62,10" stroke="#9be36b" stroke-width="2.6" stroke-linecap="round"/>`;
+  else if (sp === "fox" || sp === "wolf" || sp === "panther") spOverlay = `<polygon points="16,26 20,7 29,20" fill="${skin}"/><polygon points="56,26 52,7 43,20" fill="${skin}"/>`;
+  else if (sp === "ram") spOverlay = `<path d="M18,22 Q6,18 11,34 M54,22 Q66,18 61,34" fill="none" stroke="#856e50" stroke-width="4" stroke-linecap="round"/>`;
+  else if (sp === "falcon" || sp === "raven") spOverlay = `<polygon points="32,39 40,39 36,48" fill="${sp === "falcon" ? "#ebc238" : "#22222c"}"/>`;
   return `<svg viewBox="0 0 72 72" class="npc-portrait-svg${muted ? " muted" : ""}">
     <rect width="72" height="72" rx="6" fill="#0d1522"/>
     <path d="M12,72 Q14,54 36,54 Q58,54 60,72 Z" fill="${coat}"/>
+    ${spOverlay}
     <circle cx="36" cy="37" r="18" fill="${skin}"/>
     <ellipse cx="26" cy="35" rx="4.2" ry="3.2" fill="#f7f7f2"/><ellipse cx="46" cy="35" rx="4.2" ry="3.2" fill="#f7f7f2"/>
     <circle cx="26" cy="35" r="2.3" fill="${eye}"/><circle cx="46" cy="35" r="2.3" fill="${eye}"/>
