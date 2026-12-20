@@ -1526,7 +1526,7 @@ function openNpcDialogue(npc) {
       shopBtn.className = "choice-btn";
       shopBtn.innerHTML = `<span class="keycap">$</span> <span class="lever-tag lever-LEVERAGE">[VENDOR]</span> Browse ${npc.name}'s Wares`;
       shopBtn.addEventListener("click", () => {
-        closeDialogue(true);
+        closeDialogue(true, true);
         openVendorShop(npc);
       });
       dlgChoices.appendChild(shopBtn);
@@ -1543,7 +1543,7 @@ function openNpcDialogue(npc) {
     shopBtn.className = "choice-btn";
     shopBtn.innerHTML = `<span class="keycap">$</span> <span class="lever-tag lever-LEVERAGE">[VENDOR]</span> Browse ${npc.name}'s Wares`;
     shopBtn.addEventListener("click", () => {
-      closeDialogue(true);
+      closeDialogue(true, true);
       openVendorShop(npc);
     });
     dlgChoices.appendChild(shopBtn);
@@ -1707,7 +1707,7 @@ function openNpcNotePrompt(npc) {
   setTimeout(() => document.getElementById("npcNoteInput")?.focus(), 40);
 }
 
-function closeDialogue(forceClose = false) {
+function closeDialogue(forceClose = false, skipRelock = false) {
   if (
     !forceClose &&
     activeDialogNpc &&
@@ -1728,7 +1728,7 @@ function closeDialogue(forceClose = false) {
         shopBtn.className = "choice-btn";
         shopBtn.innerHTML = `<span class="keycap">$</span> <span class="lever-tag lever-LEVERAGE">[VENDOR]</span> Browse ${npcRef.name}'s Wares`;
         shopBtn.addEventListener("click", () => {
-          closeDialogue(true);
+          closeDialogue(true, true);
           openVendorShop(npcRef);
         });
         dlgChoices.appendChild(shopBtn);
@@ -1757,7 +1757,7 @@ function closeDialogue(forceClose = false) {
   activeDialogNpc = null;
   seenInDialogSession.clear();
   autoSave();
-  relockPointer();
+  if (!skipRelock) relockPointer();
 }
 dlgContinue.addEventListener("click", () => closeDialogue(false));
 dialogueOverlay.addEventListener("click", () => { if (dialogueOpen && ambientDialogOpen) closeDialogue(true); });
@@ -2320,6 +2320,11 @@ let dragging = false, lastMouseX = 0, lastMouseY = 0;
 let wasPointerLocked = false;
 document.addEventListener("pointerlockchange", () => {
   const locked = document.pointerLockElement === canvas;
+  if (locked && (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden"))) {
+    document.exitPointerLock();
+    wasPointerLocked = false;
+    return;
+  }
   if (wasPointerLocked && !locked && !dialogueOpen && !pauseOpen && !betaModalOpen && !caveExiting && startOverlay.classList.contains("hidden")) {
     openPauseMenu("map");
   }
