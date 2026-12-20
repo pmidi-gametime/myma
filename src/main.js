@@ -385,6 +385,15 @@ function mat4Character(x, y, z, yaw, sx, sy, sz, tiltZ = 0) {
     x, y, z, 1,
   ]);
 }
+function mat4Lying(x, y, z, yaw, s = 1.0) {
+  const cy = Math.cos(yaw), syw = Math.sin(yaw);
+  return new Float32Array([
+    cy * s, 0, -syw * s, 0,
+    -syw * s, 0, -cy * s, 0,
+    0, s, 0, 0,
+    x, y, z, 1,
+  ]);
+}
 
 // Poly Pizza CC0 Character Models (easy to swap per character)
 const MODEL_FILES = {
@@ -426,6 +435,7 @@ const MODEL_HEIGHT_MULT = {
   hooded_stranger:  1.08,
 };
 const NPC_MODEL_MAP = {
+  courier:  "man_long_sleeves",
   maren:    "hooded_stranger",
   bramwell: "farmer",
   lina:     "adventurer",
@@ -3218,8 +3228,15 @@ function frame(now) {
   const glbQueue = [];
   const queueOrFallback = (charObj, modelKey) => {
     const mesh = GLB_CACHE[modelKey];
-    if (!mesh || charObj.slumped) {
+    if (!mesh) {
       addNpc3D(dyn, charObj, charObj.yaw, charObj.walkPhase);
+      return;
+    }
+    if (charObj.slumped) {
+      dyn.addDisc(charObj.wx + 0.15, charObj.wy + 0.06, charObj.wz + 0.18, 1.25, 0.85, 14, [0.64, 0.04, 0.04]);
+      dyn.addDisc(charObj.wx - 0.55, charObj.wy + 0.07, charObj.wz - 0.22, 0.55, 0.42, 10, [0.78, 0.08, 0.06]);
+      dyn.addBox(charObj.wx + 0.85, charObj.wy + 0.20, charObj.wz + 0.45, 0.34, 0.24, 0.38, [0.46, 0.30, 0.16]);
+      glbQueue.push({ mesh, mat: mat4Lying(charObj.wx, charObj.wy + 0.24, charObj.wz, charObj.yaw, 1.0) });
       return;
     }
     const b = charObj.build || "normal";
