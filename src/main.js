@@ -431,7 +431,7 @@ class MeshBuilder {
     }
   }
   addSphere(cx, cy, cz, rx, ry, rz, color, emissive = 0) {
-    const segs = 6, rings = 3;
+    const segs = 10, rings = 6;
     for (let ir = 0; ir < rings; ir++) {
       const p0 = -Math.PI * 0.5 + (ir / rings) * Math.PI;
       const p1 = -Math.PI * 0.5 + ((ir + 1) / rings) * Math.PI;
@@ -442,8 +442,8 @@ class MeshBuilder {
         const v10 = [cx + Math.cos(a1)*cp0*rx, cy + sp0*ry, cz + Math.sin(a1)*cp0*rz];
         const v01 = [cx + Math.cos(a0)*cp1*rx, cy + sp1*ry, cz + Math.sin(a0)*cp1*rz];
         const v11 = [cx + Math.cos(a1)*cp1*rx, cy + sp1*ry, cz + Math.sin(a1)*cp1*rz];
-        if (ir > 0) this.pushTri(v00, v01, v11, color, emissive);
-        if (ir < rings - 1) this.pushTri(v00, v11, v10, color, emissive);
+        if (ir < rings - 1) this.pushTri(v00, v01, v11, color, emissive);
+        if (ir > 0) this.pushTri(v00, v11, v10, color, emissive);
       }
     }
   }
@@ -468,12 +468,12 @@ const VENDOR_MAP = {
 
 const NPC_PLACEMENTS = [
   { id: "courier",  name: "Dying Pact Courier", dx: -3,   dz: 109, coat: [0.35, 0.28, 0.22], skin: [0.80, 0.64, 0.56], hairCol: [0.24, 0.16, 0.12], eyeCol: [0.15, 0.15, 0.18], head: "hair",   prop: "satchel", slumped: true, trait: "courier_x", species: "human", build: "normal", hScale: 1.0 },
-  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles",      species: "human",   build: "tall_skinny", hScale: 1.08 },
-  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.78, 0.54, 0.40], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache",    species: "human",   build: "short_stout", hScale: 0.84 },
+  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles",      species: "owl",     build: "tall_skinny", hScale: 1.08 },
+  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.52, 0.34, 0.22], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache",    species: "bear",    build: "short_stout", hScale: 0.86 },
   { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.22, 0.44, 0.62], skin: [0.76, 0.62, 0.46], hairCol: [0.14, 0.12, 0.16], eyeCol: [0.22, 0.78, 0.94], head: "bun",    prop: "scroll",  trait: "cyan_glasses",    species: "human",   build: "normal",      hScale: 0.90 },
   { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.46, 0.48, 0.54], hairCol: [0.26, 0.26, 0.30], eyeCol: [0.96, 0.52, 0.18], head: "helm",   prop: "spear",   trait: "cheek_scar",      species: "wolf",    build: "broad",       hScale: 1.16 },
   { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.48, 0.22, 0.14], skin: [0.68, 0.48, 0.34], hairCol: [0.76, 0.26, 0.10], eyeCol: [0.92, 0.70, 0.24], head: "hair",   prop: "hammer",  trait: "full_beard",      species: "ram",     build: "short_stout", hScale: 0.82 },
-  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.95, 0.88, 0.86], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint",     species: "human",   build: "tall_skinny", hScale: 1.12 },
+  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.90, 0.93, 0.97], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint",     species: "fox",     build: "tall_skinny", hScale: 1.12 },
   { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.72, 0.48, 0.14], skin: [0.62, 0.44, 0.24], hairCol: [0.16, 0.12, 0.10], eyeCol: [0.96, 0.78, 0.22], head: "turban", prop: "staff",   trait: "monocle_goatee",  species: "falcon",  build: "tall_skinny", hScale: 1.18 },
   { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache", species: "human",   build: "short_stout", hScale: 0.88 },
   { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil",            species: "human",   build: "normal",      hScale: 0.96 },
@@ -499,6 +499,24 @@ const NPC_PLACEMENTS = [
   };
 });
 
+const SPECIES_SKINS = {
+  fox: [0.82, 0.42, 0.16],
+  wolf: [0.50, 0.52, 0.58],
+  bear: [0.50, 0.33, 0.21],
+  owl: [0.78, 0.74, 0.66],
+  ram: [0.68, 0.54, 0.40],
+  falcon: [0.68, 0.50, 0.28],
+  raven: [0.22, 0.21, 0.27],
+  lizard: [0.34, 0.58, 0.36],
+  stag: [0.56, 0.40, 0.25],
+  panther: [0.20, 0.18, 0.24],
+};
+function speciesSkin(species, fallback) {
+  return SPECIES_SKINS[species] || fallback;
+}
+const QUEST_SPECIES = ["raven", "bear", "lizard", "stag", "wolf", "fox", "falcon", "human", "panther", "owl", "ram", "lizard", "stag", "fox", "panther"];
+const BG_BUILDS = ["normal", "tall_skinny", "short_stout", "broad"];
+
 // All 15 Quest Objectives mapped across the 700x700m world (each with a 3D mission character)
 const QUEST_OBJECTIVES = [
   { questId: "ledger_of_oaths",     giver: "maren",    label: "Border Shrine Pact Seal",        dx: 38,   dz: 52,   gateItem: null,                interceptId: "INT_002", killId: "KILL_003", killTarget: "maren",    rewardItem: "pact_seal",            coat: [0.36, 0.24, 0.42], skin: [0.70, 0.54, 0.44], head: "hood",   prop: "staff",   note: "Final version features Vespera's shrine standoff & stealth guard." },
@@ -518,6 +536,7 @@ const QUEST_OBJECTIVES = [
   { questId: "break_the_cage",      giver: "sable",    label: "Sanctum Heartwood Vault",        dx: 118,  dz: 108,  gateItem: "lockpick_kit",      interceptId: null,      killId: null,       killTarget: null,       rewardItem: null,                   coat: [0.32, 0.36, 0.44], skin: [0.68, 0.50, 0.38], head: "helm",   prop: "spear",   note: "Final version features lockpick minigame inside Yara's sanctum." },
 ].map((o, idx) => {
   const [wx, wz] = toWorld(o.dx, o.dz);
+  const sp = QUEST_SPECIES[idx % QUEST_SPECIES.length];
   return {
     ...o, wx, wy: getHeight(wx, wz), wz,
     homeX: wx, homeZ: wz, wanderR: 3.5,
@@ -525,6 +544,9 @@ const QUEST_OBJECTIVES = [
     targetX: wx, targetZ: wz,
     wait: 1.0 + hash2(idx, 31) * 2.0,
     walkPhase: 0, speed: 1.9, faceStyle: (idx + 2) % 6,
+    species: sp, skin: speciesSkin(sp, o.skin),
+    build: BG_BUILDS[(idx + 1) % BG_BUILDS.length],
+    hScale: 0.84 + hash2(idx, 41) * 0.32,
   };
 });
 
@@ -579,11 +601,11 @@ const BG_SKINS = [
 const BG_HEADS = ["hair", "hood", "hat", "bun", "silver", "turban"];
 const BG_PROPS = ["satchel", "scroll", "staff", "lantern", "satchel", "hammer"];
 
-const BG_BUILDS = ["normal", "tall_skinny", "short_stout", "broad"];
 const BACKGROUND_NPCS = (() => {
   const list = [];
   let seq = 0;
-  const addCluster = (count, cxD, czD, spreadD, wanderR, roleLabel, fixedDeckY = undefined, globalRoam = false) => {
+  const TRAVELER_SPECIES = ["fox", "wolf", "owl", "bear", "falcon", "stag", "lizard", "raven", "ram", "panther", "human", "human"];
+  const addCluster = (count, cxD, czD, spreadD, wanderR, roleLabel, speciesPool, fixedDeckY = undefined, globalRoam = false) => {
     for (let i = 0; i < count; i++) {
       const a = hash2(seq, 11) * Math.PI * 2;
       const r = (0.2 + hash2(seq, 29) * 0.8) * spreadD;
@@ -591,6 +613,8 @@ const BACKGROUND_NPCS = (() => {
       const dz = czD + Math.sin(a) * r;
       const [wx, wz] = toWorld(dx, dz);
       const wy = fixedDeckY !== undefined ? fixedDeckY : getHeight(wx, wz);
+      const species = speciesPool[i % speciesPool.length];
+      const baseSkin = BG_SKINS[(seq * 3) % BG_SKINS.length];
       list.push({
         id: `bg_${seq}`,
         roleLabel,
@@ -605,10 +629,11 @@ const BACKGROUND_NPCS = (() => {
         walkPhase: hash2(seq, 73) * Math.PI * 2,
         speed: 1.8 + hash2(seq, 89) * 1.1,
         coat: BG_COATS[seq % BG_COATS.length],
-        skin: BG_SKINS[(seq * 3) % BG_SKINS.length],
+        skin: speciesSkin(species, baseSkin),
         head: BG_HEADS[(seq * 5) % BG_HEADS.length],
         prop: BG_PROPS[(seq * 7) % BG_PROPS.length],
         faceStyle: seq % 6,
+        species,
         build: BG_BUILDS[seq % BG_BUILDS.length],
         hScale: 0.78 + hash2(seq, 93) * 0.42,
       });
@@ -616,18 +641,20 @@ const BACKGROUND_NPCS = (() => {
     }
   };
 
-  addCluster(14, 0, 80, 14, 24, "OAKHAVEN VILLAGER");
-  addCluster(10, 0, -114, 12, 20, "FROSTSPIRE TOWNSPERSON");
-  addCluster(12, -112, -14, 13, 22, "SUNREACH CITIZEN");
-  addCluster(6, 98, -20, 10, 16, "MIREHOLLOW BOGFOLK");
-  addCluster(4, 62, -10, 6, 12, "MIREHOLLOW BOGFOLK");
-  addCluster(10, 112, 102, 13, 22, "CANOPY FORAGER");
+  addCluster(14, 0, 80, 14, 24, "OAKHAVEN VILLAGER", ["human", "bear", "owl", "fox", "stag", "human"]);
+  addCluster(10, 0, -114, 12, 20, "FROSTSPIRE TOWNSPERSON", ["wolf", "ram", "human", "owl", "bear", "human"]);
+  addCluster(12, -112, -14, 13, 22, "SUNREACH CITIZEN", ["falcon", "human", "panther", "fox", "lizard", "human"]);
+  addCluster(6, 98, -20, 10, 16, "MIREHOLLOW BOGFOLK", ["lizard", "raven", "human", "owl", "panther"]);
+  addCluster(4, 62, -10, 6, 12, "MIREHOLLOW BOGFOLK", ["lizard", "raven", "owl", "human"]);
+  addCluster(10, 112, 102, 13, 22, "CANOPY FORAGER", ["stag", "fox", "panther", "owl", "human", "bear"]);
   // Countryside & Ring Road roamers across the Shattered Ring
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + 0.17;
     const rad = 52 + hash2(i, 97) * 52;
     const dx = Math.cos(a) * rad, dz = Math.sin(a) * rad;
     const [wx, wz] = toWorld(dx, dz);
+    const species = TRAVELER_SPECIES[i % TRAVELER_SPECIES.length];
+    const baseSkin = BG_SKINS[(seq * 3) % BG_SKINS.length];
     list.push({
       id: `bg_${seq}`,
       roleLabel: "WANDERING TRAVELER",
@@ -641,10 +668,11 @@ const BACKGROUND_NPCS = (() => {
       walkPhase: hash2(seq, 73) * Math.PI * 2,
       speed: 2.4 + hash2(seq, 89) * 1.1,
       coat: BG_COATS[seq % BG_COATS.length],
-      skin: BG_SKINS[(seq * 3) % BG_SKINS.length],
+      skin: speciesSkin(species, baseSkin),
       head: BG_HEADS[(seq * 5) % BG_HEADS.length],
       prop: BG_PROPS[(seq * 7) % BG_PROPS.length],
       faceStyle: seq % 6,
+      species,
       build: BG_BUILDS[seq % BG_BUILDS.length],
       hScale: 0.78 + hash2(seq, 93) * 0.42,
     });
@@ -757,7 +785,10 @@ function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
     frust(0, 0.72, 0, 0.44, 0.38, 1.08, 7, coat); // flared tunic
     frust(0, 1.15, 0, 0.40, 0.40, 0.10, 7, darkTrim);
   }
-  // Tapered Arms & Hands
+  // Tapered Arms, Shoulder Caps & Neck
+  frust(0, 1.72, 0, 0.14, 0.12, 0.28, 7, skin);
+  sphere(-0.44, 1.68, -sw * 0.2, 0.15, 0.15, 0.15, coat);
+  sphere(0.44, 1.68, sw * 0.2, 0.15, 0.15, 0.15, coat);
   frust(-0.50, 1.00, -sw * 0.8, 0.10, 0.14, 0.74, 6, coat);
   frust(0.50, 1.00, sw * 0.8, 0.10, 0.14, 0.74, 6, coat);
   sphere(-0.50, 0.96, -sw * 0.8, 0.10, 0.10, 0.10, skin);
@@ -803,6 +834,16 @@ function addNpc3D(mb, npc, rotY = 0, walkPhase = 0) {
     box(0, 2.10, 0.36, 0.12, 0.10, 0.24, bkCol); // curved beak
     box(0, 2.04, 0.44, 0.08, 0.08, 0.08, bkCol);
     if (species === "raven") frust(0, 1.56, 0, 0.56, 0.36, 0.34, 7, [0.16, 0.14, 0.20]); // feathered shawl
+  } else if (species === "owl") {
+    sphere(0, 2.16, 0.22, 0.24, 0.20, 0.10, [0.92, 0.90, 0.86]); // pale facial feather disc
+    box(0, 2.10, 0.34, 0.09, 0.10, 0.16, [0.88, 0.68, 0.22]); // curved golden beak
+    frust(-0.18, 2.34, 0.02, 0.08, 0.01, 0.22, 4, hairCol); // feathered ear tufts
+    frust(0.18, 2.34, 0.02, 0.08, 0.01, 0.22, 4, hairCol);
+  } else if (species === "bear") {
+    box(0, 2.08, 0.31, 0.22, 0.15, 0.18, noseCol); // broad bear snout
+    box(0, 2.13, 0.40, 0.10, 0.06, 0.05, [0.10, 0.08, 0.08]); // dark nose
+    sphere(-0.22, 2.38, 0, 0.10, 0.10, 0.07, skin); // rounded bear ears
+    sphere(0.22, 2.38, 0, 0.10, 0.10, 0.07, skin);
   } else if (species === "lizard") {
     box(0, 2.08, 0.36, 0.18, 0.12, 0.26, skin); // reptilian snout
     box(0, 2.40, -0.04, 0.06, 0.18, 0.34, [0.24, 0.72, 0.42], 0.2); // dorsal crest
@@ -1858,6 +1899,8 @@ function renderNpcFaceSvg(npc, muted = false) {
   else if (sp === "fox" || sp === "wolf" || sp === "panther") spOverlay = `<polygon points="16,26 20,7 29,20" fill="${skin}"/><polygon points="56,26 52,7 43,20" fill="${skin}"/>`;
   else if (sp === "ram") spOverlay = `<path d="M18,22 Q6,18 11,34 M54,22 Q66,18 61,34" fill="none" stroke="#856e50" stroke-width="4" stroke-linecap="round"/>`;
   else if (sp === "falcon" || sp === "raven") spOverlay = `<polygon points="32,39 40,39 36,48" fill="${sp === "falcon" ? "#ebc238" : "#22222c"}"/>`;
+  else if (sp === "owl") spOverlay = `<polygon points="18,22 24,8 30,20" fill="${hair}"/><polygon points="54,22 48,8 42,20" fill="${hair}"/><polygon points="33,38 39,38 36,46" fill="#e0ad38"/>`;
+  else if (sp === "bear") spOverlay = `<circle cx="20" cy="20" r="6" fill="${skin}"/><circle cx="52" cy="20" r="6" fill="${skin}"/>`;
   return `<svg viewBox="0 0 72 72" class="npc-portrait-svg${muted ? " muted" : ""}">
     <rect width="72" height="72" rx="6" fill="#0d1522"/>
     <path d="M12,72 Q14,54 36,54 Q58,54 60,72 Z" fill="${coat}"/>
