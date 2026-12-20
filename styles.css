@@ -122,6 +122,7 @@ html, body {
   position: fixed; inset: 0; z-index: 60; background: rgba(5,8,14,0.82);
   display: flex; align-items: center; justify-content: center;
 }
+#betaModal { z-index: 70; }
 .pause-card {
   width: min(920px, 92vw); max-height: 88vh; display: flex; flex-direction: column;
   background: linear-gradient(180deg, #161f2e 0%, #0d131d 100%);

@@ -1752,21 +1752,10 @@ function closeDialogue(forceClose = false) {
     timePhasePill.textContent = "🌅 DAWN";
     toast("Golden dawn begins to break over Oakhaven Valley — the Shattered Ring is yours to explore.");
   }
-  const finishedNpc = activeDialogNpc;
-  const finishedScene = activeDialogRow?.scene_id;
   activeDialogRow = null;
   activeDialogNpc = null;
   seenInDialogSession.clear();
   autoSave();
-  if (finishedNpc && finishedNpc.id !== "courier" && finishedScene !== "SYS_001") {
-    if (!state.notedPrompted) state.notedPrompted = [];
-    if (!state.notedPrompted.includes(finishedNpc.id)) {
-      state.notedPrompted.push(finishedNpc.id);
-      autoSave();
-      openNpcNotePrompt(finishedNpc);
-      return;
-    }
-  }
   relockPointer();
 }
 dlgContinue.addEventListener("click", () => closeDialogue(false));
