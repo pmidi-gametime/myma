@@ -1,6 +1,7 @@
 // MYMA — Walkable Full-Scale Playable Story Beta (Pure WebGL + Full Quest/Dialogue/Vendor/Finale Loop)
 import { createDefaultState, loadSlot, saveSlot, eraseSlot, migrateSave } from "./state.js";
 import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection, FACTIONS, NPC_FACTION, getChoiceFactionHints } from "./dialogueEngine.js";
+import { loadGlbMesh } from "./glbLoader.js";
 
 const canvas = document.getElementById("glCanvas");
 const gl = canvas.getContext("webgl", { antialias: true });
@@ -286,7 +287,7 @@ function getTerrainColor(wx, wz, hWorld, slope) {
 // ---------------------------------------------------------------------------
 const VS_SRC = `
   attribute vec3 aPos; attribute vec3 aNorm; attribute vec3 aColor; attribute float aEmissive;
-  uniform mat4 uProj; uniform mat4 uView;
+  uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel;
   uniform float uWindTime; uniform float uSwayAmp;
   varying vec3 vWorldPos; varying vec3 vNorm; varying vec3 vColor; varying float vEmissive;
   void main() {
@@ -295,8 +296,11 @@ const VS_SRC = `
       float s = sin(uWindTime * 2.1 + p.x * 0.35 + p.z * 0.28) * uSwayAmp;
       p.x += s; p.z += s * 0.55;
     }
-    vWorldPos = p; vNorm = aNorm; vColor = aColor; vEmissive = aEmissive;
-    gl_Position = uProj * uView * vec4(p, 1.0);
+    vec4 wp = uModel * vec4(p, 1.0);
+    vWorldPos = wp.xyz;
+    vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+    vColor = aColor; vEmissive = aEmissive;
+    gl_Position = uProj * uView * wp;
   }
 `;
 const FS_SRC = `
@@ -350,6 +354,7 @@ const loc = {
   aEmissive: gl.getAttribLocation(prog, "aEmissive"),
   uProj: gl.getUniformLocation(prog, "uProj"),
   uView: gl.getUniformLocation(prog, "uView"),
+  uModel: gl.getUniformLocation(prog, "uModel"),
   uCamPos: gl.getUniformLocation(prog, "uCamPos"),
   uSunDir: gl.getUniformLocation(prog, "uSunDir"),
   uSunColor: gl.getUniformLocation(prog, "uSunColor"),
@@ -368,6 +373,65 @@ const loc = {
   uConduitY: gl.getUniformLocation(prog, "uConduitY"),
   uConduitStrength: gl.getUniformLocation(prog, "uConduitStrength"),
 };
+
+const MAT4_ID = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+function mat4Character(x, y, z, yaw, sx, sy, sz, tiltZ = 0) {
+  const cy = Math.cos(yaw), syw = Math.sin(yaw);
+  const ct = Math.cos(tiltZ), st = Math.sin(tiltZ);
+  return new Float32Array([
+    cy * ct * sx, st * sx, -syw * ct * sx, 0,
+    -cy * st * sy, ct * sy, syw * st * sy, 0,
+    syw * sz, 0, cy * sz, 0,
+    x, y, z, 1,
+  ]);
+}
+
+// Poly Pizza CC0 Character Models (easy to swap per character)
+const MODEL_FILES = {
+  wizard:           "./assets/models/wizard.glb",
+  farmer:           "./assets/models/farmer.glb",
+  adventurer:       "./assets/models/adventurer.glb",
+  agile_knight:     "./assets/models/agile_knight.glb",
+  soldier:          "./assets/models/soldier.glb",
+  witch:            "./assets/models/witch.glb",
+  tariq_templar:    "./assets/models/tariq_templar.glb",
+  man_long_sleeves: "./assets/models/man_long_sleeves.glb",
+  woman:            "./assets/models/woman.glb",
+  swat:             "./assets/models/swat.glb",
+  hazmat_man:       "./assets/models/hazmat_man.glb",
+  hooded_stranger:  "./assets/models/hooded_stranger.glb",
+  scifi_char:       "./assets/models/scifi_char.glb",
+  pyresorcerer:     "./assets/models/pyresorcerer.glb",
+  hooded_adventurer:"./assets/models/hooded_adventurer.glb",
+  cloaked_assassin: "./assets/models/cloaked_assassin.glb",
+  astronaut:        "./assets/models/astronaut.glb",
+};
+const NPC_MODEL_MAP = {
+  maren:    "wizard",
+  bramwell: "farmer",
+  lina:     "adventurer",
+  kael:     "agile_knight",
+  orin:     "soldier",
+  freya:    "witch",
+  zahir:    "tariq_templar",
+  tariq:    "man_long_sleeves",
+  nadia:    "woman",
+  tamsin:   "swat",
+  gideon:   "hazmat_man",
+  vespera:  "hooded_stranger",
+  yara:     "pyresorcerer",
+  rowan:    "hooded_adventurer",
+  sable:    "cloaked_assassin",
+};
+const VILLAGER_MODELS = [
+  "adventurer", "woman", "man_long_sleeves", "farmer", "soldier",
+  "hooded_adventurer", "witch", "scifi_char", "agile_knight", "cloaked_assassin",
+  "wizard", "hazmat_man", "swat", "hooded_stranger", "tariq_templar",
+];
+const GLB_CACHE = {};
+for (const [key, url] of Object.entries(MODEL_FILES)) {
+  loadGlbMesh(gl, url).then((mesh) => { GLB_CACHE[key] = mesh; }).catch((e) => console.warn("GLB load failed:", key, e));
+}
 
 // ---------------------------------------------------------------------------
 // Mesh Builder, 16 NPCs & 15 Quest Objectives
@@ -2838,6 +2902,7 @@ function frame(now) {
     const viewC = mat4View(0, 0, 0, conduitCutscene.yaw, conduitCutscene.pitch);
     gl.uniformMatrix4fv(loc.uProj, false, projC);
     gl.uniformMatrix4fv(loc.uView, false, viewC);
+    gl.uniformMatrix4fv(loc.uModel, false, MAT4_ID);
     gl.uniform3f(loc.uCamPos, 0, 0, 0);
     gl.uniform1f(loc.uFogDensity, 0.0);
     gl.uniform1f(loc.uSwayAmp, 0.0);
@@ -2932,6 +2997,7 @@ function frame(now) {
     const view = mat4View(player.x, player.y, player.z, player.yaw, player.pitch);
     gl.uniformMatrix4fv(loc.uProj, false, proj);
     gl.uniformMatrix4fv(loc.uView, false, view);
+    gl.uniformMatrix4fv(loc.uModel, false, MAT4_ID);
     gl.uniform3f(loc.uCamPos, player.x, player.y, player.z);
     gl.uniform3f(loc.uSunDir, 0, 1, 0);
     gl.uniform3f(loc.uSunColor, 0.0, 0.0, 0.0);
@@ -3069,6 +3135,7 @@ function frame(now) {
   gl.uniform1f(loc.uSwayAmp, 0.0);
   gl.uniform1f(loc.uFoliageCutout, 0.0);
   gl.uniformMatrix4fv(loc.uView, false, view);
+  gl.uniformMatrix4fv(loc.uModel, false, MAT4_ID);
   gl.uniform3f(loc.uCamPos, camX, camY, camZ);
 
   const sunDir = mix3([-0.4, 0.65, -0.5], [0.55, 0.78, 0.32], dl);
@@ -3129,6 +3196,22 @@ function frame(now) {
   dyn.addPyramid(cartX + 0.5, cartY + 1.3, cartZ - 0.3, 0.6, fH * 0.8, 5, [1.0, 0.82, 0.22], 1.2);
 
   const canWander = !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden");
+  const glbQueue = [];
+  const queueOrFallback = (charObj, modelKey) => {
+    const mesh = GLB_CACHE[modelKey];
+    if (!mesh || charObj.slumped) {
+      addNpc3D(dyn, charObj, charObj.yaw, charObj.walkPhase);
+      return;
+    }
+    const b = charObj.build || "normal";
+    const wS = b === "tall_skinny" ? 0.84 : b === "short_stout" ? 1.24 : b === "broad" ? 1.15 : 1.0;
+    const hS = charObj.hScale || 1.0;
+    const moving = charObj.wait <= 0 && !charObj.slumped;
+    const bob = moving ? Math.abs(Math.sin(charObj.walkPhase)) * 0.09 : 0;
+    const tilt = moving ? Math.sin(charObj.walkPhase) * 0.05 : 0;
+    glbQueue.push({ mesh, mat: mat4Character(charObj.wx, charObj.wy + bob, charObj.wz, charObj.yaw, wS, hS, wS, tilt) });
+  };
+
   for (const npc of NPC_PLACEMENTS) {
     if (state.deadNpcs.includes(npc.id)) continue;
     if (canWander) {
@@ -3136,11 +3219,12 @@ function frame(now) {
       updateWanderer(npc, dt, talking);
     }
     if (Math.hypot(player.x - npc.wx, player.z - npc.wz) < 185) {
-      addNpc3D(dyn, npc, npc.yaw, npc.walkPhase);
+      queueOrFallback(npc, NPC_MODEL_MAP[npc.id] || "adventurer");
     }
   }
 
-  for (const obj of QUEST_OBJECTIVES) {
+  for (let qi = 0; qi < QUEST_OBJECTIVES.length; qi++) {
+    const obj = QUEST_OBJECTIVES[qi];
     if (!state.activeQuests.includes(obj.questId) && !isTestBenchMode) continue;
     if (state.flags[`${obj.giver}_quest_ready`]) continue;
     if (canWander) {
@@ -3148,19 +3232,20 @@ function frame(now) {
       updateWanderer(obj, dt, nearTalking);
     }
     if (Math.hypot(player.x - obj.wx, player.z - obj.wz) < 185) {
-      addNpc3D(dyn, obj, obj.yaw, obj.walkPhase);
+      queueOrFallback(obj, VILLAGER_MODELS[(qi * 3) % VILLAGER_MODELS.length]);
     }
     const bob = Math.sin(now * 0.004 + obj.wx) * 0.25;
     dyn.addPyramid(obj.wx, obj.wy + 3.1 + bob, obj.wz, 0.42, 0.95, 4, [0.35, 0.92, 1.0], 0.95);
   }
 
-  for (const bg of BACKGROUND_NPCS) {
+  for (let bi = 0; bi < BACKGROUND_NPCS.length; bi++) {
+    const bg = BACKGROUND_NPCS[bi];
     if (canWander) {
       const talkingBg = dialogueOpen && !activeDialogRow && Math.hypot(player.x - bg.wx, player.z - bg.wz) < 9;
       updateWanderer(bg, dt, talkingBg);
     }
     if (Math.hypot(player.x - bg.wx, player.z - bg.wz) < 155) {
-      addNpc3D(dyn, bg, bg.yaw, bg.walkPhase);
+      queueOrFallback(bg, VILLAGER_MODELS[bi % VILLAGER_MODELS.length]);
     }
   }
 
@@ -3254,6 +3339,16 @@ function frame(now) {
   }
   dynBuf.count = dyn.pos.length / 3;
   drawBuffers(dynBuf);
+
+  if (glbQueue.length) {
+    gl.disable(gl.CULL_FACE);
+    for (const item of glbQueue) {
+      gl.uniformMatrix4fv(loc.uModel, false, item.mat);
+      drawBuffers(item.mesh);
+    }
+    gl.uniformMatrix4fv(loc.uModel, false, MAT4_ID);
+    gl.enable(gl.CULL_FACE);
+  }
 
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1f(loc.uAlpha, 0.76);
