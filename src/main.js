@@ -615,33 +615,6 @@ const BACKGROUND_NPCS = (() => {
   return list;
 })();
 
-const MONUMENT_ORBS = (() => {
-  const orbs = [];
-  const cols = [[0.24, 0.88, 1.0], [0.46, 0.94, 1.0], [0.18, 0.68, 0.98]];
-  const [wsX, wsZ] = toWorld(6, 98);
-  const [monX, monZ] = toWorld(126, -58);
-  const sites = [
-    { x: 0, z: 0, y0: getHeight(0, 0) + 1.5, count: 28, rMin: 4, rMax: 25, hSpan: 11.5 },
-    { x: wsX, z: wsZ, y0: getHeight(wsX, wsZ) + 1.2, count: 10, rMin: 1.8, rMax: 4.8, hSpan: 4.6 },
-    { x: monX, z: monZ, y0: getHeight(monX, monZ) + 1.4, count: 10, rMin: 2.2, rMax: 5.5, hSpan: 7.0 },
-  ];
-  sites.forEach((s, si) => {
-    for (let i = 0; i < s.count; i++) {
-      const h1 = hash2(i + si * 50, 911), h2 = hash2(i + si * 50, 919), h3 = hash2(i + si * 50, 929);
-      orbs.push({
-        cx: s.x, cz: s.z, yBase: s.y0 + h1 * s.hSpan,
-        r: s.rMin + h2 * (s.rMax - s.rMin),
-        ang0: h3 * Math.PI * 2,
-        speed: (i % 2 ? 1 : -1) * (0.45 + h1 * 0.85),
-        size: 0.14 + Math.pow(h2, 1.4) * 0.30,
-        phase: h3 * 6.28,
-        col: cols[i % cols.length],
-      });
-    }
-  });
-  return orbs;
-})();
-
 function updateWanderer(p, dt, isFrozen) {
   if (p.slumped || p.wanderR <= 0) return;
   if (isFrozen) {
