@@ -4,6 +4,8 @@ import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection, FACTION
 import { loadGlbMesh } from "./glbLoader.js?v=45";
 
 const canvas = document.getElementById("glCanvas");
+canvas.tabIndex = 0;
+canvas.style.outline = "none";
 const gl = canvas.getContext("webgl", { antialias: true });
 if (!gl) {
   alert("WebGL is required for MYMA 3D.");
@@ -2775,7 +2777,21 @@ document.addEventListener("pointerlockchange", () => {
   }
   wasPointerLocked = locked;
 });
+let lastPlErr = 0;
+document.addEventListener("pointerlockerror", () => {
+  const t = performance.now();
+  if (t - lastPlErr > 3000 && !dialogueOpen && !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden")) {
+    lastPlErr = t;
+    toast("Click once on the game screen to lock mouse look.");
+  }
+});
 
+canvas.addEventListener("click", () => {
+  if (!startOverlay.classList.contains("hidden") || dialogueOpen || pauseOpen || betaModalOpen) return;
+  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    try { canvas.focus(); Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
+  }
+});
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("mousedown", (e) => {
   if (!caveExiting && fadeOverlay.classList.contains("active")) fadeOverlay.classList.remove("active");
@@ -2808,7 +2824,8 @@ window.addEventListener("mousemove", (e) => {
   }
   if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) return;
   const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
-  if (document.pointerLockElement === canvas) {
+  const locked = document.pointerLockElement === canvas || document.pointerLockElement === document.body;
+  if (locked) {
     player.yaw -= e.movementX * 0.0024 * sens;
     player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - e.movementY * 0.0022 * sens * ySign));
   } else if (dragging) {
