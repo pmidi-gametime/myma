@@ -1,6 +1,6 @@
 // MYMA — Walkable Full-Scale Playable Story Beta (Pure WebGL + Full Quest/Dialogue/Vendor/Finale Loop)
 import { createDefaultState, loadSlot, saveSlot, eraseSlot, migrateSave } from "./state.js";
-import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection } from "./dialogueEngine.js";
+import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection, FACTIONS, NPC_FACTION, getChoiceFactionHints } from "./dialogueEngine.js";
 
 const canvas = document.getElementById("glCanvas");
 const gl = canvas.getContext("webgl", { antialias: true });
@@ -128,6 +128,7 @@ const fastTravelList = document.getElementById("fastTravelList");
 const missionsSummary = document.getElementById("missionsSummary");
 const missionsList = document.getElementById("missionsList");
 const contactsGrid = document.getElementById("contactsGrid");
+const factionsPanel = document.getElementById("factionsPanel");
 const packSummary = document.getElementById("packSummary");
 const packList = document.getElementById("packList");
 const invertYBtn = document.getElementById("invertYBtn");
@@ -1406,7 +1407,10 @@ function openScriptRowDialogue(row, titleOverride = null) {
     row.choices.forEach((ch, idx) => {
       const btn = document.createElement("button");
       btn.className = "choice-btn";
-      btn.innerHTML = `<span class="keycap">${idx + 1}</span> <span class="lever-tag lever-${ch.lever}">[${ch.lever}]</span> ${ch.label}`;
+      const hints = getChoiceFactionHints(row, ch, idx, row.npc_id)
+        .map((h) => `<span class="faction-hint ${h.delta >= 0 ? "pos" : "neg"}">${h.delta >= 0 ? "+" : ""}${h.delta} ${h.name}</span>`)
+        .join("");
+      btn.innerHTML = `<span class="keycap">${idx + 1}</span> <span class="lever-tag lever-${ch.lever}">[${ch.lever}]</span> ${ch.label} ${hints}`;
       btn.addEventListener("click", () => {
         const cLogs = applyChoiceSelection(row, ch, idx, state, row.npc_id, QUESTS);
         for (const l of cLogs) toast(l);
@@ -2180,12 +2184,36 @@ function renderMissionsTab() {
 }
 
 function renderContactsTab() {
+  if (factionsPanel) {
+    factionsPanel.innerHTML = `<div class="side-title" style="margin-bottom:8px;">FACTION STANDINGS (-10 TO +10)</div>` +
+      `<div class="factions-grid">` +
+      FACTIONS.map((f) => {
+        const val = Math.max(-10, Math.min(10, state.trajectoryScores?.[f.id] || 0));
+        const pct = Math.abs(val) * 5; // 0..50% from center
+        const leftPct = val >= 0 ? 50 : 50 - pct;
+        const barCol = val >= 0 ? f.color : "#ff7070";
+        return `<div class="faction-card">
+          <div class="faction-top">
+            <strong style="color:${f.color}">${f.name}</strong>
+            <span class="faction-score ${val > 0 ? "pos" : val < 0 ? "neg" : ""}">${val > 0 ? "+" : ""}${val}</span>
+          </div>
+          <div class="faction-desc">${f.desc}</div>
+          <div class="faction-members">${f.members.join(" • ")}</div>
+          <div class="faction-bar-track">
+            <div class="faction-bar-mid"></div>
+            <div class="faction-bar-fill" style="left:${leftPct}%;width:${pct}%;background:${barCol};"></div>
+          </div>
+        </div>`;
+      }).join("") +
+      `</div>`;
+  }
   contactsGrid.innerHTML = "";
   if (!state.npcNotes) state.npcNotes = {};
   for (const npc of NPCS) {
     const met = state.metNpcs.includes(npc.id);
     const dead = state.deadNpcs.includes(npc.id);
     const note = state.npcNotes[npc.id] || "";
+    const fObj = FACTIONS.find((x) => x.id === NPC_FACTION[npc.id]);
     const card = document.createElement("div");
     card.className = "contact-card" + (met ? " met" : "");
     card.innerHTML = `<div class="contact-head">
@@ -2193,6 +2221,7 @@ function renderContactsTab() {
         <div>
           <div class="contact-name">${npc.name} (${npc.village})</div>
           <div class="contact-role">${npc.role} &bull; ${dead ? "DECEASED" : met ? "Met" : "Unmet"}</div>
+          ${fObj ? `<div class="npc-faction-pill" style="color:${fObj.color};border-color:${fObj.color}">${fObj.name}</div>` : ""}
         </div>
       </div>
       <div class="contact-bio">${npc.bio}</div>

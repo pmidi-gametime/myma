@@ -1,4 +1,31 @@
-// Full 9-State Dialogue Engine & Script Matrix Effect Parser
+// Full 9-State Dialogue Engine, 5-Faction Favor System & Effect Parser
+
+export const FACTIONS = [
+  { id: "iron_pact",        name: "Iron Pact",        color: "#f3d286", desc: "Enforce the Five Hearths treaty & order",        members: ["Elder Maren", "Commander Kael", "Vizier Zahir"] },
+  { id: "shadow_syndicate", name: "Shadow Syndicate", color: "#c79cff", desc: "Smugglers, black-market profit & leverage",      members: ["Bramwell", "Tariq", "Gideon"] },
+  { id: "sealed_roots",     name: "Sealed Roots",     color: "#7dffb0", desc: "Defend regional borders & keep outsiders out",   members: ["Elder Yara", "Rowan", "Orin"] },
+  { id: "wild_rebirth",     name: "Wild Rebirth",     color: "#ff8080", desc: "Burn down the old Pact & free the oppressed",    members: ["Vespera", "Sable", "Nadia"] },
+  { id: "hidden_balance",   name: "Hidden Balance",   color: "#7ae6ff", desc: "Truth, science & healing the Great Conduit",     members: ["Lina", "Freya", "Tamsin"] },
+];
+
+export const NPC_FACTION = {
+  maren: "iron_pact", kael: "iron_pact", zahir: "iron_pact",
+  bramwell: "shadow_syndicate", tariq: "shadow_syndicate", gideon: "shadow_syndicate",
+  yara: "sealed_roots", rowan: "sealed_roots", orin: "sealed_roots",
+  vespera: "wild_rebirth", sable: "wild_rebirth", nadia: "wild_rebirth",
+  lina: "hidden_balance", freya: "hidden_balance", tamsin: "hidden_balance",
+};
+
+const REAL_BETRAYAL = {
+  maren: (s) => Boolean(s.flags.vespera_quest_turned_in),
+  vespera: (s) => Boolean(s.flags.maren_quest_turned_in),
+  yara: (s) => Boolean(s.flags.sable_quest_turned_in || s.flags.kael_quest_turned_in),
+  sable: (s) => Boolean(s.flags.yara_quest_turned_in),
+  zahir: (s) => Boolean(s.flags.nadia_quest_turned_in || s.flags.tariq_quest_turned_in),
+  kael: (s) => Boolean(s.flags.orin_quest_turned_in || s.flags.rowan_quest_turned_in),
+  bramwell: (s) => Boolean(s.flags.rowan_quest_turned_in),
+  gideon: (s) => Boolean(s.flags.tamsin_quest_turned_in),
+};
 
 export function selectDialogueForNpc(npcId, state, dialogues) {
   if (npcId === "courier") {
@@ -28,9 +55,10 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
     if (r) return r;
   }
 
-  // 3. Leverage Override if holding decisive proof
+  // Helper: check if holding decisive leverage proof
   const lev = npcRows.find((d) => {
     if (d.state !== "09_LEVERAGE_OVERRIDE") return false;
+    if (state.flags[`${d.scene_id}_done`] || state.flags[`${d.scene_id}_used`]) return false;
     const trig = (d.trigger_condition || "").toLowerCase();
     if (trig.includes("water ledger") && state.inventory.includes("zahir_water_ledger")) return true;
     if (trig.includes("leyline") && state.inventory.includes("leyline_readings")) return true;
@@ -38,22 +66,26 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
     if (trig.includes("maren") && state.inventory.includes("maren_private_ledger")) return true;
     return false;
   });
-  if (lev && !state.flags[`${lev.scene_id}_done`] && !state.flags[`${lev.scene_id}_used`]) return lev;
 
-  // 4. Betrayal Confrontation
-  if (state.flags[`intent_to_betray_${npcId}`]) {
-    const bet = npcRows.find((d) => d.state === "07_BETRAYAL_CONFRONT");
-    if (bet) return bet;
-  }
-
-  // 5. Turn-In (Clean vs Messy) if quest accepted, objective ready, & not yet completed
+  // 3. Turn-In (Clean vs Messy) ALWAYS available when quest ready; append optional [LEVERAGE] choices
   const hasAccepted = state.flags[`${npcId}_quest_accepted`];
   const turnedIn = Boolean(state.flags[`${npcId}_quest_turned_in`]);
   if (hasAccepted && !turnedIn) {
     if (state.flags[`${npcId}_quest_ready`]) {
       const isMessy = state.flags[`${npcId}_quest_messy`];
       const turnIn = npcRows.find((d) => d.state === (isMessy ? "06_TURN_IN_MESSY" : "05_TURN_IN_CLEAN"));
-      if (turnIn) return turnIn;
+      if (turnIn) {
+        if (lev && lev.choices?.length) {
+          return {
+            ...turnIn,
+            choices: [
+              ...(turnIn.choices || []),
+              ...lev.choices.map((c) => ({ ...c, _leverageSceneId: lev.scene_id })),
+            ],
+          };
+        }
+        return turnIn;
+      }
     }
     const cold = npcRows.find((d) => d.state === "01_COLD_OPEN");
     return {
@@ -66,6 +98,15 @@ export function selectDialogueForNpc(npcId, state, dialogues) {
       choices: []
     };
   }
+
+  // 4. Real Betrayal Confrontation (only if player actually completed an opposing rival's quest)
+  if (!state.flags[`betrayal_${npcId}_done`] && REAL_BETRAYAL[npcId]?.(state)) {
+    const bet = npcRows.find((d) => d.state === "07_BETRAYAL_CONFRONT");
+    if (bet) return bet;
+  }
+
+  // 5. Standalone Leverage Override (when not turning in a ready quest)
+  if (lev) return lev;
 
   // 6. Tainted Intro vs Cold Open vs Mission Pitch
   const met = state.metNpcs.includes(npcId);
@@ -252,11 +293,72 @@ function completeQuestTurnIn(q, state, npcId, isMessy, silverOverride, logs) {
   if (state.trackedQuest === q.id) state.trackedQuest = state.activeQuests[0] || null;
 }
 
+export function getChoiceFactionHints(row, choice, choiceIdx, npcId) {
+  const hints = [];
+  const raw = choice?.effects || "";
+  for (const m of raw.matchAll(/trajectory\.([a-z_]+)\s*([+-]\d+)/g)) {
+    const f = FACTIONS.find((x) => x.id === m[1]);
+    if (f) hints.push({ id: f.id, name: f.name, delta: parseInt(m[2], 10) });
+  }
+  if (hints.length > 0) return hints;
+
+  const fId = NPC_FACTION[npcId];
+  const fObj = FACTIONS.find((x) => x.id === fId);
+  if (!fObj || !row) return hints;
+
+  if (row.state === "09_LEVERAGE_OVERRIDE" || choice?._leverageSceneId) {
+    const lbl = (choice?.label || "").toLowerCase();
+    if (/extort|blackmail|sell|double pay|massive reward/.test(lbl)) {
+      hints.push({ id: fId, name: fObj.name, delta: -2 });
+      if (fId !== "shadow_syndicate") hints.push({ id: "shadow_syndicate", name: "Shadow Syndicate", delta: 2 });
+    } else {
+      hints.push({ id: "hidden_balance", name: "Hidden Balance", delta: 2 });
+      if (fId !== "hidden_balance") hints.push({ id: fId, name: fObj.name, delta: -1 });
+    }
+    return hints;
+  }
+
+  if (row.state === "05_TURN_IN_CLEAN") {
+    hints.push({ id: fId, name: fObj.name, delta: 2 });
+  } else if (row.state === "06_TURN_IN_MESSY") {
+    hints.push({ id: fId, name: fObj.name, delta: 1 });
+  } else if (row.state === "03_MISSION_PITCH") {
+    if (choice?.lever === "HOSTILE" && choiceIdx === 2) {
+      hints.push({ id: fId, name: fObj.name, delta: -1 });
+    } else {
+      hints.push({ id: fId, name: fObj.name, delta: 1 });
+      if (choice?.lever === "DECEPTIVE" && fId !== "shadow_syndicate") {
+        hints.push({ id: "shadow_syndicate", name: "Shadow Syndicate", delta: 1 });
+      }
+    }
+  } else if (["01_COLD_OPEN", "02_TAINTED_INTRO", "07_BETRAYAL_CONFRONT"].includes(row.state)) {
+    if (choice?.lever === "HOSTILE") hints.push({ id: fId, name: fObj.name, delta: -1 });
+    else if (choice?.lever === "EMPATHETIC" || choiceIdx === 0) hints.push({ id: fId, name: fObj.name, delta: 1 });
+  }
+  return hints;
+}
+
 export function applyChoiceSelection(row, choice, choiceIdx, state, npcId, quests) {
   const logs = [];
   const prevSilver = state.player.silver;
+  const hadExplicitTraj = Boolean(choice?.effects && /trajectory\./.test(choice.effects));
   if (choice && choice.effects) {
     logs.push(...applyScriptEffects(choice.effects, state, npcId, quests));
+  }
+
+  if (row?.state === "07_BETRAYAL_CONFRONT" && npcId) {
+    state.flags[`betrayal_${npcId}_done`] = true;
+  }
+
+  // Apply implicit faction favor hints (unless already handled by explicit trajectory.* or turn-in)
+  const isTurnInRow = row && (row.state === "05_TURN_IN_CLEAN" || row.state === "06_TURN_IN_MESSY") && !choice?._leverageSceneId;
+  if (!hadExplicitTraj && !isTurnInRow) {
+    for (const h of getChoiceFactionHints(row, choice, choiceIdx, npcId)) {
+      if (state.trajectoryScores[h.id] !== undefined) {
+        state.trajectoryScores[h.id] = Math.max(-10, Math.min(10, state.trajectoryScores[h.id] + h.delta));
+        logs.push(`${h.delta >= 0 ? "+" : ""}${h.delta} ${h.name}`);
+      }
+    }
   }
 
   if (row && row.state === "03_MISSION_PITCH" && npcId) {
@@ -277,9 +379,10 @@ export function applyChoiceSelection(row, choice, choiceIdx, state, npcId, quest
     }
   }
 
-  if (row && row.state === "09_LEVERAGE_OVERRIDE" && npcId) {
-    state.flags[`${row.scene_id}_done`] = true;
-    state.flags[`${row.scene_id}_used`] = true;
+  const levId = choice?._leverageSceneId || (row?.state === "09_LEVERAGE_OVERRIDE" ? row.scene_id : null);
+  if (levId && npcId) {
+    state.flags[`${levId}_done`] = true;
+    state.flags[`${levId}_used`] = true;
     const lbl = choice?.label || "";
     const mSilver = lbl.match(/(\d+)\s*silver/i);
     let paidLev = false;
@@ -293,6 +396,7 @@ export function applyChoiceSelection(row, choice, choiceIdx, state, npcId, quest
       const q = quests.find((x) => x.giver === npcId);
       completeQuestTurnIn(q, state, npcId, Boolean(state.flags[`${npcId}_quest_messy`]), paidLev ? 0 : null, logs);
     }
+    return logs;
   }
 
   if (row && row.state === "04_MID_QUEST_INTERCEPT" && state.player.silver === prevSilver) {
@@ -306,7 +410,7 @@ export function applyChoiceSelection(row, choice, choiceIdx, state, npcId, quest
     }
   }
 
-  if (row && (row.state === "05_TURN_IN_CLEAN" || row.state === "06_TURN_IN_MESSY") && npcId) {
+  if (isTurnInRow && npcId) {
     const q = quests.find((x) => x.giver === npcId);
     completeQuestTurnIn(q, state, npcId, row.state === "06_TURN_IN_MESSY", null, logs);
   }
