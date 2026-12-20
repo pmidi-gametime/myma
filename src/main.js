@@ -385,12 +385,22 @@ function mat4Character(x, y, z, yaw, sx, sy, sz, tiltZ = 0) {
     x, y, z, 1,
   ]);
 }
-function mat4Lying(x, y, z, yaw, s = 1.0) {
+function mat4Lying(x, y, z, yaw, s = 1.0, roll = 0, slopePitch = 0) {
   const cy = Math.cos(yaw), syw = Math.sin(yaw);
+  const rx = -Math.PI * 0.5 + slopePitch;
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  // A = Ry(yaw) * Rx(rx), then M = A * Ry(roll)
+  const a00 = cy,  a01 = syw * sx, a02 = syw * cx;
+  const a10 = 0,   a11 = cx,       a12 = -sx;
+  const a20 = -syw, a21 = cy * sx, a22 = cy * cx;
+  const r00 = a00 * cr - a02 * sr, r10 = a10 * cr - a12 * sr, r20 = a20 * cr - a22 * sr;
+  const r01 = a01,                 r11 = a11,                 r21 = a21;
+  const r02 = a00 * sr + a02 * cr, r12 = a10 * sr + a12 * cr, r22 = a20 * sr + a22 * cr;
   return new Float32Array([
-    cy * s, 0, -syw * s, 0,
-    -syw * s, 0, -cy * s, 0,
-    0, s, 0, 0,
+    r00 * s, r10 * s, r20 * s, 0,
+    r01 * s, r11 * s, r21 * s, 0,
+    r02 * s, r12 * s, r22 * s, 0,
     x, y, z, 1,
   ]);
 }
@@ -3233,10 +3243,25 @@ function frame(now) {
       return;
     }
     if (charObj.slumped) {
-      dyn.addDisc(charObj.wx + 0.15, charObj.wy + 0.06, charObj.wz + 0.18, 1.25, 0.85, 14, [0.64, 0.04, 0.04]);
-      dyn.addDisc(charObj.wx - 0.55, charObj.wy + 0.07, charObj.wz - 0.22, 0.55, 0.42, 10, [0.78, 0.08, 0.06]);
-      dyn.addBox(charObj.wx + 0.85, charObj.wy + 0.20, charObj.wz + 0.45, 0.34, 0.24, 0.38, [0.46, 0.30, 0.16]);
-      glbQueue.push({ mesh, mat: mat4Lying(charObj.wx, charObj.wy + 0.24, charObj.wz, charObj.yaw, 1.0) });
+      const syw = Math.sin(charObj.yaw), cyw = Math.cos(charObj.yaw);
+      const midX = charObj.wx - syw * 1.3, midZ = charObj.wz - cyw * 1.3;
+      const headX = charObj.wx - syw * 2.6, headZ = charObj.wz - cyw * 2.6;
+      const hFeet = getHeight(charObj.wx, charObj.wz);
+      const hMid = getHeight(midX, midZ);
+      const hHead = getHeight(headX, headZ);
+      const baseY = Math.max(hFeet, hMid, hHead) + 0.36;
+      const slopePitch = Math.atan2(hHead - hFeet, 2.6);
+      dyn.addDisc(midX, hMid + 0.06, midZ, 1.35, 0.95, 14, [0.64, 0.04, 0.04]);
+      dyn.addDisc(headX + 0.25, hHead + 0.07, headZ - 0.15, 0.58, 0.44, 10, [0.78, 0.08, 0.06]);
+      dyn.addBox(midX + 0.85, hMid + 0.18, midZ + 0.35, 0.34, 0.24, 0.38, [0.46, 0.30, 0.16]);
+      let roll = 0, yawAnim = charObj.yaw, lift = 0;
+      if (!state.flags.courier_done) {
+        const wr = now * 0.001;
+        roll = Math.sin(wr * 2.6) * 0.24 + Math.sin(wr * 6.3) * 0.06;
+        yawAnim = charObj.yaw + Math.sin(wr * 1.9) * 0.07;
+        lift = Math.max(0, Math.sin(wr * 2.6)) * 0.07;
+      }
+      glbQueue.push({ mesh, mat: mat4Lying(charObj.wx, baseY + lift, charObj.wz, yawAnim, 1.0, roll, slopePitch) });
       return;
     }
     const b = charObj.build || "normal";
