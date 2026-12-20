@@ -445,7 +445,7 @@ const MODEL_HEIGHT_MULT = {
   hooded_stranger:  1.08,
 };
 const NPC_MODEL_MAP = {
-  courier:  "man_long_sleeves",
+  courier:  "courier_dead",
   maren:    "hooded_stranger",
   bramwell: "farmer",
   lina:     "adventurer",
@@ -471,6 +471,7 @@ const GLB_CACHE = {};
 for (const [key, url] of Object.entries(MODEL_FILES)) {
   loadGlbMesh(gl, url, 2.85 * (MODEL_HEIGHT_MULT[key] || 1.0)).then((mesh) => { GLB_CACHE[key] = mesh; }).catch((e) => console.warn("GLB load failed:", key, e));
 }
+loadGlbMesh(gl, "./assets/models/man_long_sleeves.glb", 2.85, "death").then((mesh) => { GLB_CACHE.courier_dead = mesh; }).catch((e) => console.warn("GLB load failed: courier_dead", e));
 
 // ---------------------------------------------------------------------------
 // Mesh Builder, 16 NPCs & 15 Quest Objectives
@@ -3244,24 +3245,21 @@ function frame(now) {
     }
     if (charObj.slumped) {
       const syw = Math.sin(charObj.yaw), cyw = Math.cos(charObj.yaw);
-      const midX = charObj.wx - syw * 1.3, midZ = charObj.wz - cyw * 1.3;
-      const headX = charObj.wx - syw * 2.6, headZ = charObj.wz - cyw * 2.6;
-      const hFeet = getHeight(charObj.wx, charObj.wz);
-      const hMid = getHeight(midX, midZ);
-      const hHead = getHeight(headX, headZ);
-      const baseY = Math.max(hFeet, hMid, hHead) + 0.36;
-      const slopePitch = Math.atan2(hHead - hFeet, 2.6);
-      dyn.addDisc(midX, hMid + 0.06, midZ, 1.35, 0.95, 14, [0.64, 0.04, 0.04]);
-      dyn.addDisc(headX + 0.25, hHead + 0.07, headZ - 0.15, 0.58, 0.44, 10, [0.78, 0.08, 0.06]);
-      dyn.addBox(midX + 0.85, hMid + 0.18, midZ + 0.35, 0.34, 0.24, 0.38, [0.46, 0.30, 0.16]);
+      const hC = getHeight(charObj.wx, charObj.wz);
+      const hF = getHeight(charObj.wx + syw * 1.1, charObj.wz + cyw * 1.1);
+      const hB = getHeight(charObj.wx - syw * 1.1, charObj.wz - cyw * 1.1);
+      const baseY = Math.max(hC, hF, hB) + 0.06;
+      dyn.addDisc(charObj.wx, baseY - 0.02, charObj.wz, 1.35, 0.95, 14, [0.64, 0.04, 0.04]);
+      dyn.addDisc(charObj.wx + 0.35, baseY - 0.01, charObj.wz - 0.25, 0.58, 0.44, 10, [0.78, 0.08, 0.06]);
+      dyn.addBox(charObj.wx + 0.95, baseY + 0.10, charObj.wz + 0.45, 0.34, 0.24, 0.38, [0.46, 0.30, 0.16]);
       let roll = 0, yawAnim = charObj.yaw, lift = 0;
       if (!state.flags.courier_done) {
         const wr = now * 0.001;
-        roll = Math.sin(wr * 2.6) * 0.24 + Math.sin(wr * 6.3) * 0.06;
-        yawAnim = charObj.yaw + Math.sin(wr * 1.9) * 0.07;
-        lift = Math.max(0, Math.sin(wr * 2.6)) * 0.07;
+        roll = Math.sin(wr * 2.6) * 0.16 + Math.sin(wr * 6.3) * 0.04;
+        yawAnim = charObj.yaw + Math.sin(wr * 1.9) * 0.06;
+        lift = Math.max(0, Math.sin(wr * 2.6)) * 0.06;
       }
-      glbQueue.push({ mesh, mat: mat4Lying(charObj.wx, baseY + lift, charObj.wz, yawAnim, 1.0, roll, slopePitch) });
+      glbQueue.push({ mesh, mat: mat4Character(charObj.wx, baseY + lift, charObj.wz, yawAnim, 1.0, 1.0, 1.0, roll) });
       return;
     }
     const b = charObj.build || "normal";

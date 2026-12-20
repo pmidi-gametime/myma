@@ -96,7 +96,7 @@ function pickStandingAnimation(anims) {
   return anims.find((a) => !/death|die|duck|roll|sit/i.test(a.name || "")) || anims[0];
 }
 
-export async function loadGlbMesh(gl, url, targetHeight = 2.85) {
+export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle") {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const buf = await res.arrayBuffer();
@@ -123,8 +123,11 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85) {
     mat: n.matrix ? new Float32Array(n.matrix) : null,
   }));
 
-  // Apply t=0 pose of the best standing animation (Idle / Walk)
-  const anim = pickStandingAnimation(gltf.animations);
+  // Apply t=0 pose of Idle/Walk, or final keyframe of Death pose
+  const isDeath = poseMode === "death";
+  const anim = isDeath
+    ? (gltf.animations || []).find((a) => /death/i.test(a.name || "")) || pickStandingAnimation(gltf.animations)
+    : pickStandingAnimation(gltf.animations);
   if (anim && anim.channels) {
     for (const ch of anim.channels) {
       const ni = ch.target?.node;
@@ -134,9 +137,10 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85) {
       if (!samp || samp.output === undefined) continue;
       const acc = readAccessor(gltf, bin, samp.output);
       if (acc.count < 1) continue;
-      if (path === "translation") poseTRS[ni].t = [acc.data[0], acc.data[1], acc.data[2]];
-      else if (path === "rotation") poseTRS[ni].r = [acc.data[0], acc.data[1], acc.data[2], acc.data[3]];
-      else if (path === "scale") poseTRS[ni].s = [acc.data[0], acc.data[1], acc.data[2]];
+      const kf = isDeath ? acc.count - 1 : 0;
+      if (path === "translation") poseTRS[ni].t = [acc.data[kf * 3], acc.data[kf * 3 + 1], acc.data[kf * 3 + 2]];
+      else if (path === "rotation") poseTRS[ni].r = [acc.data[kf * 4], acc.data[kf * 4 + 1], acc.data[kf * 4 + 2], acc.data[kf * 4 + 3]];
+      else if (path === "scale") poseTRS[ni].s = [acc.data[kf * 3], acc.data[kf * 3 + 1], acc.data[kf * 3 + 2]];
       poseTRS[ni].mat = null;
     }
   }
@@ -280,8 +284,8 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85) {
     if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
   }
   const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
-  const h = Math.max(0.001, maxY - minY);
-  const s = targetHeight / h;
+  const span = isDeath ? Math.max(0.001, maxX - minX, maxY - minY, maxZ - minZ) : Math.max(0.001, maxY - minY);
+  const s = targetHeight / span;
   for (let i = 0; i < posOut.length; i += 3) {
     posOut[i] = (posOut[i] - cx) * s;
     posOut[i + 1] = (posOut[i + 1] - minY) * s;
