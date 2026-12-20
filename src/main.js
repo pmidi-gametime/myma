@@ -27,7 +27,8 @@ function autoSave() {
   state.player.yaw = player.yaw;
   state.player.inCave = player.inCave;
   state.timeOfDay.phase = player.isNight ? "NIGHT" : "DAY";
-  saveSlot(state.saveSlot || 1, state);
+  state.saveSlot = state.saveSlot || 1;
+  saveSlot(state);
 }
 
 // Settings & Rebindable Controls (persisted)

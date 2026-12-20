@@ -68,7 +68,11 @@ export function migrateSave(raw, slot = 1) {
     completedQuests: Array.isArray(raw.completedQuests) ? raw.completedQuests : [],
     messyQuests: Array.isArray(raw.messyQuests) ? raw.messyQuests : [],
     failedQuests: Array.isArray(raw.failedQuests) ? raw.failedQuests : [],
-    trajectoryScores: { ...base.trajectoryScores, ...(raw.trajectoryScores || {}) }
+    trajectoryScores: { ...base.trajectoryScores, ...(raw.trajectoryScores || {}) },
+    npcNotes: { ...(raw.npcNotes || {}) },
+    notedPrompted: Array.isArray(raw.notedPrompted) ? raw.notedPrompted : [],
+    discoveredVillages: Array.isArray(raw.discoveredVillages) ? raw.discoveredVillages : [],
+    waypoint: raw.waypoint || null
   };
 }
 
