@@ -96,7 +96,7 @@ function pickStandingAnimation(anims) {
   return anims.find((a) => !/death|die|duck|roll|sit/i.test(a.name || "")) || anims[0];
 }
 
-export async function loadGlbMesh(gl, url, targetHeight = 2.45) {
+export async function loadGlbMesh(gl, url, targetHeight = 2.85) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const buf = await res.arrayBuffer();

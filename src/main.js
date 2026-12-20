@@ -410,12 +410,20 @@ const MODEL_FILES = {
   cloaked_assassin: "./assets/models/cloaked_assassin.glb",
   tribal_man:       "./assets/models/tribal_man.glb",
   ghoul:            "./assets/models/ghoul.glb",
-  zombie:           "./assets/models/zombie.glb",
   rigged_robot:     "./assets/models/rigged_robot.glb",
   eye_cleric:       "./assets/models/eye_cleric.glb",
   eye_fighter:      "./assets/models/eye_fighter.glb",
   eye_summoner:     "./assets/models/eye_summoner.glb",
   hotdog_man:       "./assets/models/hotdog_man.glb",
+};
+const MODEL_HEIGHT_MULT = {
+  tariq_templar:    1.28,
+  witch:            1.14,
+  wizardus_maximus: 1.14,
+  wizard:           1.12,
+  eye_cleric:       1.14,
+  eye_summoner:     1.14,
+  hooded_stranger:  1.08,
 };
 const NPC_MODEL_MAP = {
   maren:    "hooded_stranger",
@@ -437,11 +445,11 @@ const NPC_MODEL_MAP = {
 const VILLAGER_MODELS = [
   "man_long_sleeves", "soldier", "manaos_soldier", "pm_wizard", "scifi_char",
   "wizard", "wizardus_maximus", "swat", "eye_fighter", "ghoul",
-  "zombie", "rigged_robot", "hotdog_man",
+  "rigged_robot", "hotdog_man",
 ];
 const GLB_CACHE = {};
 for (const [key, url] of Object.entries(MODEL_FILES)) {
-  loadGlbMesh(gl, url).then((mesh) => { GLB_CACHE[key] = mesh; }).catch((e) => console.warn("GLB load failed:", key, e));
+  loadGlbMesh(gl, url, 2.85 * (MODEL_HEIGHT_MULT[key] || 1.0)).then((mesh) => { GLB_CACHE[key] = mesh; }).catch((e) => console.warn("GLB load failed:", key, e));
 }
 
 // ---------------------------------------------------------------------------
@@ -543,21 +551,21 @@ const VENDOR_MAP = {
 
 const NPC_PLACEMENTS = [
   { id: "courier",  name: "Dying Pact Courier", dx: -3,   dz: 109, coat: [0.35, 0.28, 0.22], skin: [0.80, 0.64, 0.56], hairCol: [0.24, 0.16, 0.12], eyeCol: [0.15, 0.15, 0.18], head: "hair",   prop: "satchel", slumped: true, trait: "courier_x", species: "human", build: "normal", hScale: 1.0 },
-  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles",      species: "owl",     build: "tall_skinny", hScale: 1.08 },
-  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.52, 0.34, 0.22], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache",    species: "bear",    build: "short_stout", hScale: 0.86 },
-  { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.22, 0.44, 0.62], skin: [0.76, 0.62, 0.46], hairCol: [0.14, 0.12, 0.16], eyeCol: [0.22, 0.78, 0.94], head: "bun",    prop: "scroll",  trait: "cyan_glasses",    species: "human",   build: "normal",      hScale: 0.90 },
-  { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.46, 0.48, 0.54], hairCol: [0.26, 0.26, 0.30], eyeCol: [0.96, 0.52, 0.18], head: "helm",   prop: "spear",   trait: "cheek_scar",      species: "wolf",    build: "broad",       hScale: 1.16 },
-  { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.48, 0.22, 0.14], skin: [0.68, 0.48, 0.34], hairCol: [0.76, 0.26, 0.10], eyeCol: [0.92, 0.70, 0.24], head: "hair",   prop: "hammer",  trait: "full_beard",      species: "ram",     build: "short_stout", hScale: 0.82 },
-  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.90, 0.93, 0.97], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint",     species: "fox",     build: "tall_skinny", hScale: 1.12 },
+  { id: "maren",    name: "Elder Maren",        dx: 0,    dz: 84,  coat: [0.24, 0.34, 0.48], skin: [0.92, 0.78, 0.70], hairCol: [0.84, 0.86, 0.90], eyeCol: [0.76, 0.54, 0.18], head: "silver", prop: "staff",   trait: "spectacles",      species: "owl",     build: "tall_skinny", hScale: 1.10 },
+  { id: "bramwell", name: "Bramwell",           dx: 18,   dz: 76,  coat: [0.54, 0.30, 0.14], skin: [0.52, 0.34, 0.22], hairCol: [0.58, 0.24, 0.12], eyeCol: [0.22, 0.36, 0.20], head: "hat",    prop: "satchel", trait: "big_mustache",    species: "bear",    build: "short_stout", hScale: 0.98 },
+  { id: "lina",     name: "Lina",               dx: -16,  dz: 78,  coat: [0.22, 0.44, 0.62], skin: [0.76, 0.62, 0.46], hairCol: [0.14, 0.12, 0.16], eyeCol: [0.22, 0.78, 0.94], head: "bun",    prop: "scroll",  trait: "cyan_glasses",    species: "human",   build: "normal",      hScale: 0.98 },
+  { id: "kael",     name: "Commander Kael",     dx: 0,    dz: -116,coat: [0.34, 0.38, 0.45], skin: [0.46, 0.48, 0.54], hairCol: [0.26, 0.26, 0.30], eyeCol: [0.96, 0.52, 0.18], head: "helm",   prop: "spear",   trait: "cheek_scar",      species: "wolf",    build: "broad",       hScale: 1.20 },
+  { id: "orin",     name: "Orin",               dx: 16,   dz: -118,coat: [0.48, 0.22, 0.14], skin: [0.68, 0.48, 0.34], hairCol: [0.76, 0.26, 0.10], eyeCol: [0.92, 0.70, 0.24], head: "hair",   prop: "hammer",  trait: "full_beard",      species: "ram",     build: "short_stout", hScale: 0.96 },
+  { id: "freya",    name: "Freya",              dx: -20,  dz: -102,coat: [0.20, 0.52, 0.68], skin: [0.90, 0.93, 0.97], hairCol: [0.88, 0.92, 0.98], eyeCol: [0.30, 0.86, 1.00], head: "hood",   prop: "staff",   trait: "frost_paint",     species: "fox",     build: "tall_skinny", hScale: 1.14 },
   { id: "zahir",    name: "Vizier Zahir",       dx: -116, dz: -18, coat: [0.72, 0.48, 0.14], skin: [0.62, 0.44, 0.24], hairCol: [0.16, 0.12, 0.10], eyeCol: [0.96, 0.78, 0.22], head: "turban", prop: "staff",   trait: "monocle_goatee",  species: "falcon",  build: "tall_skinny", hScale: 1.18 },
-  { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache", species: "human",   build: "short_stout", hScale: 0.88 },
-  { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil",            species: "human",   build: "normal",      hScale: 0.96 },
-  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", trait: "freckles",        species: "human",   build: "normal",      hScale: 0.92 },
-  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.36, 0.56, 0.34], hairCol: [0.20, 0.34, 0.18], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   trait: "goggles",         species: "lizard",  build: "tall_skinny", hScale: 1.06 },
-  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.20, 0.19, 0.24], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   trait: "dark_kohl",       species: "raven",   build: "tall_skinny", hScale: 1.10 },
-  { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.20, 0.50, 0.24], skin: [0.42, 0.28, 0.18], hairCol: [0.16, 0.14, 0.12], eyeCol: [0.94, 0.78, 0.24], head: "crown",  prop: "staff",   trait: "gold_rune",       species: "stag",    build: "tall_skinny", hScale: 1.22 },
-  { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.24, 0.42, 0.20], skin: [0.80, 0.38, 0.14], hairCol: [0.34, 0.20, 0.12], eyeCol: [0.32, 0.88, 0.36], head: "hood",   prop: "spear",   trait: "war_paint",       species: "fox",     build: "normal",      hScale: 1.00 },
-  { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.36, 0.20, 0.48], skin: [0.18, 0.16, 0.22], hairCol: [0.10, 0.08, 0.12], eyeCol: [0.78, 0.56, 0.98], head: "hood",   prop: "lantern", trait: "silver_scar",     species: "panther", build: "normal",      hScale: 0.98 },
+  { id: "tariq",    name: "Tariq",              dx: -98,  dz: -12, coat: [0.48, 0.22, 0.58], skin: [0.48, 0.30, 0.20], hairCol: [0.12, 0.10, 0.10], eyeCol: [0.28, 0.18, 0.10], head: "turban", prop: "satchel", trait: "curled_mustache", species: "human",   build: "short_stout", hScale: 0.98 },
+  { id: "nadia",    name: "Nadia",              dx: -110, dz: 6,   coat: [0.18, 0.50, 0.52], skin: [0.38, 0.24, 0.16], hairCol: [0.10, 0.08, 0.10], eyeCol: [0.24, 0.88, 0.54], head: "hood",   prop: "lantern", trait: "veil",            species: "human",   build: "normal",      hScale: 1.00 },
+  { id: "tamsin",   name: "Tamsin",             dx: 84,   dz: -16, coat: [0.26, 0.44, 0.46], skin: [0.82, 0.66, 0.48], hairCol: [0.48, 0.30, 0.16], eyeCol: [0.88, 0.68, 0.20], head: "bun",    prop: "lantern", trait: "freckles",        species: "human",   build: "normal",      hScale: 0.98 },
+  { id: "gideon",   name: "Gideon",             dx: 112,  dz: -20, coat: [0.22, 0.40, 0.26], skin: [0.36, 0.56, 0.34], hairCol: [0.20, 0.34, 0.18], eyeCol: [0.38, 0.96, 0.48], head: "hood",   prop: "vials",   trait: "goggles",         species: "lizard",  build: "tall_skinny", hScale: 1.08 },
+  { id: "vespera",  name: "Vespera",            dx: 124,  dz: -58, coat: [0.36, 0.20, 0.44], skin: [0.20, 0.19, 0.24], hairCol: [0.76, 0.78, 0.84], eyeCol: [0.76, 0.30, 0.86], head: "silver", prop: "staff",   trait: "dark_kohl",       species: "raven",   build: "tall_skinny", hScale: 1.12 },
+  { id: "yara",     name: "Elder Yara",         dx: 114,  dz: 102, coat: [0.20, 0.50, 0.24], skin: [0.42, 0.28, 0.18], hairCol: [0.16, 0.14, 0.12], eyeCol: [0.94, 0.78, 0.24], head: "crown",  prop: "staff",   trait: "gold_rune",       species: "stag",    build: "tall_skinny", hScale: 1.24 },
+  { id: "rowan",    name: "Rowan",              dx: 76,   dz: 76,  coat: [0.24, 0.42, 0.20], skin: [0.80, 0.38, 0.14], hairCol: [0.34, 0.20, 0.12], eyeCol: [0.32, 0.88, 0.36], head: "hood",   prop: "spear",   trait: "war_paint",       species: "fox",     build: "normal",      hScale: 1.04 },
+  { id: "sable",    name: "Sable",              dx: 126,  dz: 114, coat: [0.36, 0.20, 0.48], skin: [0.18, 0.16, 0.22], hairCol: [0.10, 0.08, 0.12], eyeCol: [0.78, 0.56, 0.98], head: "hood",   prop: "lantern", trait: "silver_scar",     species: "panther", build: "normal",      hScale: 1.02 },
 ].map((n, idx) => {
   const [wx, wz] = toWorld(n.dx, n.dz);
   const wy = n.deckY !== undefined ? n.deckY : getHeight(wx, wz);
@@ -621,7 +629,7 @@ const QUEST_OBJECTIVES = [
     walkPhase: 0, speed: 1.9, faceStyle: (idx + 2) % 6,
     species: sp, skin: speciesSkin(sp, o.skin),
     build: BG_BUILDS[(idx + 1) % BG_BUILDS.length],
-    hScale: 0.84 + hash2(idx, 41) * 0.32,
+    hScale: 0.96 + hash2(idx, 41) * 0.30,
   };
 });
 
@@ -710,7 +718,7 @@ const BACKGROUND_NPCS = (() => {
         faceStyle: seq % 6,
         species,
         build: BG_BUILDS[seq % BG_BUILDS.length],
-        hScale: 0.78 + hash2(seq, 93) * 0.42,
+        hScale: 0.95 + hash2(seq, 93) * 0.35,
       });
       seq++;
     }
@@ -749,7 +757,7 @@ const BACKGROUND_NPCS = (() => {
       faceStyle: seq % 6,
       species,
       build: BG_BUILDS[seq % BG_BUILDS.length],
-      hScale: 0.78 + hash2(seq, 93) * 0.42,
+      hScale: 0.95 + hash2(seq, 93) * 0.35,
     });
     seq++;
   }
