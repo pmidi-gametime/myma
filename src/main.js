@@ -473,6 +473,118 @@ for (const [key, url] of Object.entries(MODEL_FILES)) {
 }
 loadGlbMesh(gl, "./assets/models/man_long_sleeves.glb", 2.85, "death").then((mesh) => { GLB_CACHE.courier_dead = mesh; }).catch((e) => console.warn("GLB load failed: courier_dead", e));
 
+// Poly Pizza CC0 World Structures & Mission Reference Props
+const STRUCT_FILES = {
+  house_medieval: ["./assets/structures/house_medieval.glb", 7.8],
+  tavern:         ["./assets/structures/tavern.glb",         9.6],
+  windmill:       ["./assets/structures/windmill.glb",      13.5],
+  fort_castle:    ["./assets/structures/fort_castle.glb",   16.0],
+  watchtower:     ["./assets/structures/watchtower.glb",    13.5],
+  desert_house:   ["./assets/structures/desert_house.glb",   6.8],
+  tent_bazaar:    ["./assets/structures/tent_bazaar.glb",    4.6],
+  swamp_hut:      ["./assets/structures/swamp_hut.glb",      6.4],
+  treehouse:      ["./assets/structures/treehouse.glb",     14.5],
+  market_stall:   ["./assets/structures/market_stall.glb",   3.9],
+  wagon_cart:     ["./assets/structures/wagon_cart.glb",     3.3],
+  well:           ["./assets/structures/well.glb",           3.4],
+  crates:         ["./assets/structures/crates.glb",         1.6],
+  chest:          ["./assets/structures/chest.glb",          1.4],
+  shrine:         ["./assets/structures/shrine.glb",         6.4],
+  campfire:       ["./assets/structures/campfire.glb",       1.5],
+  anvil_forge:    ["./assets/structures/anvil_forge.glb",    1.7],
+};
+const STRUCT_CACHE = {};
+for (const [key, [url, th]] of Object.entries(STRUCT_FILES)) {
+  loadGlbMesh(gl, url, th, "idle", true).then((mesh) => { STRUCT_CACHE[key] = mesh; }).catch((e) => console.warn("Struct load failed:", key, e));
+}
+
+const WORLD_STRUCTURES = (() => {
+  const specs = [
+    // Oakhaven (Plains) & Burning Pact Cart
+    { key: "wagon_cart",     dx: -6,   dz: 110, yaw: 0.4,  scale: 1.05, colR: 2.2 },
+    { key: "tavern",         dx: 0,    dz: 78,  yaw: 0.0,  scale: 1.0,  colR: 5.2 },
+    { key: "windmill",       dx: -16,  dz: 72,  yaw: 0.6,  scale: 1.0,  colR: 3.8 },
+    { key: "well",           dx: 6,    dz: 84,  yaw: 0.2,  scale: 1.0,  colR: 1.6 },
+    { key: "house_medieval", dx: 18,   dz: 84,  yaw: -0.9, scale: 0.95, colR: 4.2 },
+    { key: "house_medieval", dx: 22,   dz: 68,  yaw: -1.4, scale: 1.0,  colR: 4.2 },
+    { key: "house_medieval", dx: -14,  dz: 88,  yaw: 1.1,  scale: 0.92, colR: 4.2 },
+    { key: "house_medieval", dx: -24,  dz: 76,  yaw: 1.5,  scale: 1.0,  colR: 4.2 },
+    { key: "house_medieval", dx: 8,    dz: 64,  yaw: 2.9,  scale: 0.90, colR: 4.0 },
+    { key: "market_stall",   dx: 12,   dz: 76,  yaw: -0.6, scale: 1.0,  colR: 2.0 },
+    { key: "market_stall",   dx: -8,   dz: 79,  yaw: 0.8,  scale: 1.0,  colR: 2.0 },
+    { key: "market_stall",   dx: 4,    dz: 90,  yaw: 3.1,  scale: 1.0,  colR: 2.0 },
+    { key: "wagon_cart",     dx: 15,   dz: 72,  yaw: 1.2,  scale: 1.0,  colR: 2.2 },
+    { key: "crates",         dx: 17,   dz: 75,  yaw: 0.3,  scale: 1.0,  colR: 0 },
+    { key: "campfire",       dx: 2,    dz: 87,  yaw: 0.0,  scale: 1.0,  colR: 0 },
+
+    // Frostspire (Mountains)
+    { key: "fort_castle",    dx: 0,    dz: -124, yaw: 0.0, scale: 1.0,  colR: 7.5 },
+    { key: "watchtower",     dx: -18,  dz: -116, yaw: 0.4, scale: 1.0,  colR: 3.2 },
+    { key: "watchtower",     dx: 18,   dz: -114, yaw: -0.4,scale: 1.0,  colR: 3.2 },
+    { key: "watchtower",     dx: 0,    dz: -78,  yaw: 0.0, scale: 1.0,  colR: 3.2 }, // Frostspire Pass Checkpoint
+    { key: "house_medieval", dx: -14,  dz: -102, yaw: 0.9, scale: 0.92, colR: 4.0 },
+    { key: "house_medieval", dx: 14,   dz: -104, yaw: -0.8,scale: 0.92, colR: 4.0 },
+    { key: "house_medieval", dx: -26,  dz: -108, yaw: 1.2, scale: 0.88, colR: 4.0 },
+    { key: "anvil_forge",    dx: 16,   dz: -118, yaw: -0.5,scale: 1.1,  colR: 1.4 },
+    { key: "crates",         dx: 18,   dz: -120, yaw: 0.7, scale: 1.0,  colR: 0 },
+    { key: "campfire",       dx: 4,    dz: -112, yaw: 0.0, scale: 1.1,  colR: 0 },
+
+    // Sunreach (Desert)
+    { key: "desert_house",   dx: -124, dz: -18, yaw: 0.5,  scale: 1.15, colR: 5.0 }, // Zahir's Cistern Hall
+    { key: "desert_house",   dx: -118, dz: -4,  yaw: 1.2,  scale: 0.95, colR: 4.2 },
+    { key: "desert_house",   dx: -106, dz: -26, yaw: -0.4, scale: 0.90, colR: 4.0 },
+    { key: "desert_house",   dx: -126, dz: 6,   yaw: 1.7,  scale: 0.95, colR: 4.2 },
+    { key: "desert_house",   dx: -96,  dz: -24, yaw: -0.9, scale: 0.88, colR: 4.0 },
+    { key: "tent_bazaar",    dx: -98,  dz: -12, yaw: 0.3,  scale: 1.05, colR: 2.4 },
+    { key: "tent_bazaar",    dx: -104, dz: -8,  yaw: 1.4,  scale: 1.0,  colR: 2.4 },
+    { key: "tent_bazaar",    dx: -94,  dz: -4,  yaw: -0.8, scale: 1.0,  colR: 2.4 },
+    { key: "tent_bazaar",    dx: -112, dz: -14, yaw: 2.1,  scale: 1.0,  colR: 2.4 },
+    { key: "market_stall",   dx: -100, dz: -16, yaw: 0.9,  scale: 1.0,  colR: 2.0 },
+    { key: "market_stall",   dx: -108, dz: -2,  yaw: -1.1, scale: 1.0,  colR: 2.0 },
+    { key: "well",           dx: -110, dz: 4,   yaw: 0.0,  scale: 1.05, colR: 1.6 },
+    { key: "wagon_cart",     dx: -92,  dz: -14, yaw: 0.5,  scale: 1.0,  colR: 2.2 },
+    { key: "crates",         dx: -96,  dz: -10, yaw: 0.4,  scale: 1.0,  colR: 0 },
+
+    // Mirehollow (Swamp)
+    { key: "swamp_hut",      dx: 116,  dz: -24, yaw: -0.6, scale: 1.15, colR: 4.2 },
+    { key: "swamp_hut",      dx: 124,  dz: -34, yaw: -1.1, scale: 0.95, colR: 3.8 },
+    { key: "swamp_hut",      dx: 84,   dz: -16, yaw: 0.8,  scale: 0.95, colR: 3.8 },
+    { key: "swamp_hut",      dx: 98,   dz: -28, yaw: 0.2,  scale: 0.92, colR: 3.8 },
+    { key: "swamp_hut",      dx: 72,   dz: -14, yaw: 1.4,  scale: 0.88, colR: 3.6 },
+    { key: "crates",         dx: 110,  dz: -20, yaw: 0.5,  scale: 1.0,  colR: 0 },
+    { key: "campfire",       dx: 102,  dz: -22, yaw: 0.0,  scale: 1.0,  colR: 0 },
+    { key: "shrine",         dx: 126,  dz: -58, yaw: 0.3,  scale: 1.0,  colR: 3.2 }, // Swamp Resonance Monolith
+
+    // Verdant Canopy (Forest)
+    { key: "treehouse",      dx: 118,  dz: 108, yaw: -0.7, scale: 1.10, colR: 4.2 }, // Yara's Sanctum
+    { key: "treehouse",      dx: 104,  dz: 112, yaw: 0.8,  scale: 0.95, colR: 3.8 },
+    { key: "treehouse",      dx: 126,  dz: 96,  yaw: -1.4, scale: 0.95, colR: 3.8 },
+    { key: "treehouse",      dx: 110,  dz: 88,  yaw: 0.4,  scale: 0.90, colR: 3.6 },
+    { key: "watchtower",     dx: 92,   dz: 86,  yaw: -0.5, scale: 0.95, colR: 3.0 }, // Canopy Heartwood Outpost
+    { key: "shrine",         dx: 108,  dz: 96,  yaw: 1.1,  scale: 0.95, colR: 3.0 }, // Canopy Sacred Grove
+    { key: "campfire",       dx: 114,  dz: 100, yaw: 0.0,  scale: 1.0,  colR: 0 },
+
+    // Mission Reference Props across all 15 Quest Objectives
+    { key: "shrine",         dx: 38,   dz: 52,  yaw: 0.5,  scale: 0.90, colR: 2.8 }, // Ledger of Oaths: Border Shrine
+    { key: "campfire",       dx: 42,   dz: 50,  yaw: 0.0,  scale: 1.1,  colR: 0 },   // Ashes of the Pact: Brazier
+    { key: "wagon_cart",     dx: 62,   dz: 68,  yaw: 0.9,  scale: 1.0,  colR: 2.2 }, // Unmarked Crates: Ridge Drop
+    { key: "crates",         dx: 64,   dz: 67,  yaw: 0.2,  scale: 1.1,  colR: 0 },
+    { key: "crates",         dx: 2,    dz: -76, yaw: 0.4,  scale: 1.0,  colR: 0 },   // Cold Iron Warm Gold: Pass
+    { key: "tent_bazaar",    dx: -36,  dz: -114,yaw: 0.3,  scale: 0.90, colR: 2.2 }, // Thaw's Warning: Glacier Camp
+    { key: "well",           dx: -38,  dz: 62,  yaw: 0.0,  scale: 1.0,  colR: 1.6 }, // Dry Bargain: Oakhaven Well-Taps
+    { key: "chest",          dx: -124, dz: -24, yaw: 0.7,  scale: 1.1,  colR: 0 },   // Borrowed Ledger: Zahir's Study
+    { key: "chest",          dx: -122, dz: 4,   yaw: 1.2,  scale: 1.1,  colR: 0 },   // Sunken Valve: Flooded Vault
+    { key: "tent_bazaar",    dx: 88,   dz: 24,  yaw: -0.4, scale: 0.90, colR: 2.2 }, // Spore Bridge: Trail Camp
+    { key: "shrine",         dx: 68,   dz: 48,  yaw: 0.2,  scale: 0.88, colR: 2.8 }, // Root Wake: 3rd Border Grove
+    { key: "wagon_cart",     dx: 54,   dz: 60,  yaw: -0.6, scale: 1.0,  colR: 2.2 }, // Ambush at Ridge: Caravan
+    { key: "chest",          dx: 118,  dz: 108, yaw: 0.4,  scale: 1.1,  colR: 0 },   // Break the Cage: Sanctum Vault
+  ];
+  return specs.map((s) => {
+    const [wx, wz] = toWorld(s.dx, s.dz);
+    return { ...s, wx, wy: getHeight(wx, wz), wz };
+  });
+})();
+
 // ---------------------------------------------------------------------------
 // Mesh Builder, 16 NPCs & 15 Quest Objectives
 // ---------------------------------------------------------------------------
@@ -1104,40 +1216,12 @@ function buildWorldMesh() {
   mb.addBox(wsX, wsY + 2.4, wsZ, 1.6, 4.8, 1.6, [0.48, 0.52, 0.56]);
   mb.addBox(wsX, wsY + 2.9, wsZ, 1.7, 0.9, 1.7, [0.30, 0.90, 1.0], 0.95);
 
-  const [hallX, hallZ] = toWorld(0, 78);
-  const hallY = getHeight(hallX, hallZ);
-  mb.addBox(hallX, hallY + 2.8, hallZ, 11, 5.6, 8, [0.76, 0.68, 0.54]);
-  mb.addPyramid(hallX, hallY + 5.6, hallZ, 7.6, 3.8, 4, [0.64, 0.28, 0.18]);
-
-  const [wmX, wmZ] = toWorld(-16, 72);
-  const wmY = getHeight(wmX, wmZ);
-  mb.addBox(wmX, wmY + 4.2, wmZ, 4.2, 8.4, 4.2, [0.58, 0.42, 0.26]);
-  mb.addPyramid(wmX, wmY + 8.4, wmZ, 3.4, 3.0, 4, [0.62, 0.28, 0.18]);
-
-  const [keepX, keepZ] = toWorld(0, -124);
-  const keepY = getHeight(keepX, keepZ);
-  mb.addBox(keepX, keepY + 4.5, keepZ, 14, 9, 11, [0.36, 0.40, 0.47]);
-  mb.addBox(keepX - 6.5, keepY + 7, keepZ, 4, 14, 4, [0.42, 0.46, 0.54]);
-  mb.addBox(keepX + 6.5, keepY + 7, keepZ, 4, 14, 4, [0.42, 0.46, 0.54]);
-
-  const [sunX, sunZ] = toWorld(-124, -18);
-  const sunY = Math.max(3.5, getHeight(sunX, sunZ));
-  mb.addBox(sunX, sunY + 3.5, sunZ, 11, 5.5, 11, [0.86, 0.74, 0.54]);
-  mb.addPyramid(sunX, sunY + 6.2, sunZ, 7.0, 4.2, 8, [0.24, 0.68, 0.72], 0.15);
-
-  // Grounded Mirehollow Boardwalk, Huts & Monolith
+  // Grounded Mirehollow Boardwalk & Monolith Crystal
   for (let bx = 64; bx <= 116; bx += 3) {
     const bz = -20 + Math.sin(bx * 0.12) * 6;
     const [wx, wz] = toWorld(bx, bz);
     const bY = getHeight(wx, wz) + 0.18;
     mb.addBox(wx, bY, wz, 7.2, 0.32, 4.4, [0.45, 0.31, 0.19]);
-  }
-  for (const [hx, hz, w, d] of [[116, -24, 14, 11], [124, -34, 9, 8], [84, -16, 8, 7]]) {
-    const [wx, wz] = toWorld(hx, hz);
-    const hy = getHeight(wx, wz);
-    mb.addBox(wx, hy + 0.25, wz, w, 0.5, d, [0.46, 0.32, 0.19]);
-    mb.addBox(wx, hy + 2.4, wz, w * 0.62, 4.2, d * 0.62, [0.36, 0.32, 0.22]);
-    mb.addPyramid(wx, hy + 4.5, wz, w * 0.5, 3.0, 4, [0.28, 0.34, 0.20]);
   }
   const [monX, monZ] = toWorld(126, -58);
   const monY = getHeight(monX, monZ);
@@ -1152,7 +1236,8 @@ function buildWorldMesh() {
     addMangroveTree(mb, wx, getHeight(wx, wz) - 0.15, wz, 1.1 + hash2(i, 91) * 0.7);
   }
 
-  const craterFloorY = getHeight(0, 0), hengeR = 23;
+  const [craterFloorY_keep] = [getHeight(0, 0)];
+  const craterFloorY = craterFloorY_keep, hengeR = 23;
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2, sx = Math.cos(a) * hengeR, sz = Math.sin(a) * hengeR, sy = getHeight(sx, sz);
     const hStone = i === 3 ? 6.2 : 8.5;
@@ -2878,6 +2963,16 @@ function frame(now) {
         const nz = Math.max(-HALF + 16, Math.min(HALF - 16, player.z + (-cosY * fwd - sinY * strafe) * speed * dt));
         const maxStep = player.onGround ? 3.2 : 1.5;
         if (getHeight(nx, nz) + 2.4 - player.y < maxStep) { player.x = nx; player.z = nz; }
+        // Smooth circular collision push-out for solid buildings & props
+        for (const s of WORLD_STRUCTURES) {
+          if (!s.colR) continue;
+          const dx = player.x - s.wx, dz = player.z - s.wz;
+          const dist = Math.hypot(dx, dz);
+          if (dist < s.colR && dist > 0.001) {
+            player.x = s.wx + (dx / dist) * s.colR;
+            player.z = s.wz + (dz / dist) * s.colR;
+          }
+        }
       }
       const prevBob = player.bob;
       player.bob += dt * (keys[settings.keys.jog] ? 13 : 9);
@@ -3398,6 +3493,12 @@ function frame(now) {
   }
   dynBuf.count = dyn.pos.length / 3;
   drawBuffers(dynBuf);
+
+  for (const s of WORLD_STRUCTURES) {
+    const smesh = STRUCT_CACHE[s.key];
+    if (!smesh || Math.hypot(camX - s.wx, camZ - s.wz) > 250) continue;
+    glbQueue.push({ mesh: smesh, mat: mat4Character(s.wx, s.wy - 0.15, s.wz, s.yaw, s.scale, s.scale, s.scale, 0) });
+  }
 
   if (glbQueue.length) {
     gl.disable(gl.CULL_FACE);

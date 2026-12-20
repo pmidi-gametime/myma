@@ -96,7 +96,7 @@ function pickStandingAnimation(anims) {
   return anims.find((a) => !/death|die|duck|roll|sit/i.test(a.name || "")) || anims[0];
 }
 
-export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle") {
+export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle", isProp = false) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const buf = await res.arrayBuffer();
@@ -292,8 +292,8 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
     posOut[i + 2] = (posOut[i + 2] - cz) * s;
   }
 
-  // Static T-pose Arm-Lowering for models without an idle/standing animation
-  if (!anim) {
+  // Static T-pose Arm-Lowering for character models without an idle/standing animation
+  if (!anim && !isProp) {
     let upMinX = Infinity, upMaxX = -Infinity;
     for (let i = 0; i < posOut.length; i += 3) {
       const y = posOut[i + 1];
