@@ -418,7 +418,7 @@ const MODEL_FILES = {
   hotdog_man:       "./assets/models/hotdog_man.glb",
 };
 const NPC_MODEL_MAP = {
-  maren:    "wizardus_maximus",
+  maren:    "hooded_stranger",
   bramwell: "farmer",
   lina:     "adventurer",
   kael:     "viking",
@@ -435,12 +435,9 @@ const NPC_MODEL_MAP = {
   sable:    "cloaked_assassin",
 };
 const VILLAGER_MODELS = [
-  "adventurer", "man_long_sleeves", "farmer", "soldier", "manaos_soldier",
-  "hooded_adventurer", "witch", "pm_wizard", "scifi_char", "viking",
-  "vapor_knight", "cloaked_assassin", "wizard", "wizardus_maximus", "swat",
-  "hooded_stranger", "tariq_templar", "mask_woman", "tribal_man", "eye_fighter",
-  "eye_cleric", "eye_summoner", "evil_wizard", "ghoul", "zombie",
-  "rigged_robot", "hotdog_man",
+  "man_long_sleeves", "soldier", "manaos_soldier", "pm_wizard", "scifi_char",
+  "wizard", "wizardus_maximus", "swat", "eye_fighter", "ghoul",
+  "zombie", "rigged_robot", "hotdog_man",
 ];
 const GLB_CACHE = {};
 for (const [key, url] of Object.entries(MODEL_FILES)) {
