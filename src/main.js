@@ -1179,6 +1179,22 @@ const SoundFX = (() => {
       osc.connect(g).connect(c.destination);
       osc.start(now); osc.stop(now + 0.055);
     },
+    conduitWarp() {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      for (const [type, f0, f1, vol] of [["sine", 65, 220, 0.08], ["triangle", 130, 520, 0.045]]) {
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + 9.5);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 2.2);
+        g.gain.linearRampToValueAtTime(vol * 1.15, now + 9.2);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 10.0);
+        osc.connect(g).connect(c.destination);
+        osc.start(now); osc.stop(now + 10.1);
+      }
+    },
     updateAmbient(nowMs, active, isNight, inCave, wFrost, wCanopy) {
       if (!ctx || !windGain || !windFilter) return;
       const t = ctx.currentTime;
@@ -1340,6 +1356,70 @@ let dialogueOpen = false;
 let ambientDialogOpen = false;
 let pauseOpen = false;
 let betaModalOpen = false;
+let conduitCutscene = null;
+
+function showConduitOutcomeModal(isFinale) {
+  if (!isFinale) {
+    openBetaModal(
+      "CONDUIT SEAL BARRIER — REJECTED",
+      `<p>You hurtled through the Great Conduit Eye, but slammed into the <strong>Five Hearths' fractured barrier</strong> and snapped back to the crater floor.</p>
+       <p class="beta-note">Progress: <strong>${state.completedQuests.length} / 5 Quests</strong> completed. Complete 5 quests (or reach 10 Faction Favor points) to shatter the barrier and pass through to the Finale!</p>`,
+      [{ label: "Return to Crater", className: "hud-btn", onClick: closeBetaModal }]
+    );
+    return;
+  }
+  const topTraj = Object.entries(state.trajectoryScores).sort((a, b) => b[1] - a[1])[0];
+  const hasTwist = state.inventory.includes("pact_seal") || (state.inventory.includes("leyline_readings") && state.inventory.includes("zahir_water_ledger"));
+  openBetaModal(
+    "FINALE REACHED! (PLAYTEST BETA)",
+    `<p><strong>You pierced the Conduit Eye! That concludes the playtest beta version — stay tuned for the playable Finale beyond the portal.</strong></p>
+     <div class="beta-note">
+       <div><strong>Dominant Faction:</strong> ${topTraj[0].replace(/_/g, " ").toUpperCase()} (${topTraj[1]} pts)</div>
+       <div><strong>Quests Completed:</strong> ${state.completedQuests.length} (${state.messyQuests.length} Messy)</div>
+       <div><strong>Silver Held:</strong> ${state.player.silver} Silver</div>
+       <div><strong>Hollywood Twist Ready:</strong> ${hasTwist ? "YES (Cross-Biome Leverage Held)" : "No"}</div>
+     </div>`,
+    [
+      { label: "Keep Exploring World", className: "choice-btn", onClick: closeBetaModal },
+      { label: "Open Test Bench / Title", className: "hud-btn", onClick: () => { closeBetaModal(); startOverlay.classList.remove("hidden"); } }
+    ]
+  );
+}
+
+function finishConduitCutscene(aborted = false) {
+  if (!conduitCutscene) return;
+  const isFin = conduitCutscene.isFinale;
+  conduitCutscene = null;
+  hudEl.classList.remove("hidden");
+  if (!aborted) {
+    SoundFX.tick(isFin ? 660 : 95);
+    fadeOverlay.classList.add("active");
+    setTimeout(() => {
+      if (!isFin) {
+        player.x = 0; player.z = 12;
+        player.y = getHeight(0, 12) + 2.4;
+        player.vy = 0; player.onGround = true;
+      }
+      fadeOverlay.classList.remove("active");
+      showConduitOutcomeModal(isFin);
+    }, 260);
+  } else {
+    relockPointer();
+  }
+}
+
+function startConduitCutscene(isFinale) {
+  dialogueOpen = false;
+  pauseOpen = false;
+  betaModalOpen = false;
+  hudEl.classList.add("hidden");
+  interactPrompt.classList.add("hidden");
+  conduitCutscene = { t: 0, yaw: 0, pitch: 0, isFinale };
+  SoundFX.conduitWarp();
+  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
+  }
+}
 let activeDialogRow = null;
 let activeDialogNpc = null;
 let seenInDialogSession = new Set();
@@ -1503,31 +1583,7 @@ function openNpcDialogue(npc) {
   }
 
   if (npc.kind === "conduit") {
-    if (!isClimaxUnlocked()) {
-      openBetaModal(
-        "GREAT CONDUIT STONEHENGE ALTAR",
-        `<p>The ancient Stonehenge runes hum softly, awaiting convergence.</p>
-         <p class="beta-note">Beta Progress: <strong>${state.completedQuests.length} / 5 Quests</strong> completed. Complete 5 quests (or reach 10 Trajectory points) to unlock the Great Conduit Finale!</p>`,
-        [{ label: "Return to Exploring", className: "hud-btn", onClick: closeBetaModal }]
-      );
-      return;
-    }
-    const topTraj = Object.entries(state.trajectoryScores).sort((a, b) => b[1] - a[1])[0];
-    const hasTwist = state.inventory.includes("pact_seal") || (state.inventory.includes("leyline_readings") && state.inventory.includes("zahir_water_ledger"));
-    openBetaModal(
-      "FINALE REACHED! (PLAYTEST BETA)",
-      `<p><strong>Finale Reached! That concludes the playtest beta version — stay tuned for the real ending.</strong></p>
-       <div class="beta-note">
-         <div><strong>Dominant Trajectory:</strong> ${topTraj[0].replace(/_/g, " ").toUpperCase()} (${topTraj[1]} pts)</div>
-         <div><strong>Quests Completed:</strong> ${state.completedQuests.length} (${state.messyQuests.length} Messy)</div>
-         <div><strong>Silver Held:</strong> ${state.player.silver} Silver</div>
-         <div><strong>Hollywood Twist Ready:</strong> ${hasTwist ? "YES (Cross-Biome Leverage Held)" : "No"}</div>
-       </div>`,
-      [
-        { label: "Keep Exploring World", className: "choice-btn", onClick: closeBetaModal },
-        { label: "Open Test Bench / Title", className: "hud-btn", onClick: () => { closeBetaModal(); startOverlay.classList.remove("hidden"); } }
-      ]
-    );
+    startConduitCutscene(isClimaxUnlocked());
     return;
   }
 
@@ -2406,6 +2462,19 @@ canvas.addEventListener("mousedown", (e) => {
 window.addEventListener("mouseup", () => { dragging = false; });
 
 window.addEventListener("mousemove", (e) => {
+  if (conduitCutscene) {
+    const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
+    if (document.pointerLockElement === canvas) {
+      conduitCutscene.yaw -= e.movementX * 0.0024 * sens;
+      conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - e.movementY * 0.0022 * sens * ySign));
+    } else if (dragging) {
+      const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+      lastMouseX = e.clientX; lastMouseY = e.clientY;
+      conduitCutscene.yaw -= dx * 0.004 * sens;
+      conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - dy * 0.004 * sens * ySign));
+    }
+    return;
+  }
   if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) return;
   const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
   if (document.pointerLockElement === canvas) {
@@ -2443,6 +2512,10 @@ window.addEventListener("keydown", (e) => {
   if (listeningAction) { settings.keys[listeningAction] = k; listeningAction = null; saveSettings(); syncSettingsUI(); return; }
   keys[k] = true;
 
+  if (conduitCutscene) {
+    if (k === "escape") finishConduitCutscene(true);
+    return;
+  }
   if (betaModalOpen) return;
   if (dialogueOpen) {
     if (ambientDialogOpen || k === "escape") { closeDialogue(true); return; }
@@ -2629,6 +2702,99 @@ function frame(now) {
         toast("Entered the dark cave. Walk back toward the glow to exit.");
       }, 480);
     }
+  }
+
+  if (conduitCutscene) {
+    conduitCutscene.t += dt;
+    const t = conduitCutscene.t;
+    gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    const warpFov = t < 2.2 ? 66 : (76 + Math.min(20, (t - 2.2) * 3.5));
+    const projC = mat4Perspective((warpFov * Math.PI) / 180, canvas.width / canvas.height, 0.2, 420);
+    const viewC = mat4View(0, 0, 0, conduitCutscene.yaw, conduitCutscene.pitch);
+    gl.uniformMatrix4fv(loc.uProj, false, projC);
+    gl.uniformMatrix4fv(loc.uView, false, viewC);
+    gl.uniform3f(loc.uCamPos, 0, 0, 0);
+    gl.uniform1f(loc.uFogDensity, 0.0);
+    gl.uniform1f(loc.uSwayAmp, 0.0);
+    gl.uniform1f(loc.uFoliageCutout, 0.0);
+    gl.uniform1f(loc.uLanternStrength, 0.0);
+    gl.uniform1f(loc.uFireStrength, 0.0);
+    gl.uniform1f(loc.uConduitStrength, 0.0);
+    gl.uniform1f(loc.uAlpha, 1.0);
+
+    const cd = new MeshBuilder();
+    if (t < 2.2) {
+      // Phase 1: Pitch black -> glowing portal core rushing toward camera
+      const p = t / 2.2;
+      const zOrb = -180 + p * p * 174;
+      const sz = 1.2 + p * 4.5;
+      cd.addPyramid(0, -sz * 0.5, zOrb, sz, sz * 1.4, 6, [0.45, 0.94, 1.0], 1.8);
+      cd.addPyramid(0, -sz * 0.25, zOrb + 0.5, sz * 0.5, sz * 0.7, 6, [1.0, 1.0, 1.0], 2.2);
+    } else {
+      // Phase 2: Lightspeed Portal -> Infinite Looping Fractal Eye Tunnel & 360° Galaxies
+      const wt = t - 2.2;
+      // 20 looping nested fractal iris rings
+      for (let i = 0; i < 20; i++) {
+        const z = -((240 - ((i * 12 + wt * 68) % 240)) - 12);
+        const rot = wt * (i % 2 ? 1.4 : -1.1) + i * 0.45;
+        const hue = (i * 0.16 + wt * 0.35) % 1;
+        const col = hue < 0.33 ? [0.22, 0.88, 1.0] : hue < 0.66 ? [0.78, 0.42, 1.0] : [1.0, 0.80, 0.32];
+        const r = 7.5 + (i % 3) * 3.0;
+        for (let k = 0; k < 8; k++) {
+          const a = rot + (k / 8) * Math.PI * 2;
+          cd.addBox(Math.cos(a) * r, Math.sin(a) * r, z, 2.8, 0.55, 4.2, col, 1.5, a);
+        }
+      }
+      // Infinite-zoom cosmic eye iris at far center
+      const eyePulse = 1 + ((wt * 1.6) % 1) * 3.5;
+      for (let k = 0; k < 12; k++) {
+        const a = wt * 0.9 + (k / 12) * Math.PI * 2;
+        cd.addBox(Math.cos(a) * 4.5 * eyePulse, Math.sin(a) * 4.5 * eyePulse, -125, 2.2, 0.8, 1.2, [0.35, 0.95, 1.0], 1.7, a);
+      }
+      cd.addDisc(0, 0, -135, 8.5, 8.5, 14, [0.02, 0.02, 0.05], 0.1);
+      // 160 warp star-streaks & 4 spiral galaxy clusters in 360 degrees
+      for (let i = 0; i < 160; i++) {
+        const th = hash2(i, 951) * Math.PI * 2;
+        const ph = (hash2(i, 953) - 0.5) * 2.2;
+        const dist = 18 + ((hash2(i, 957) * 140 - wt * 95) % 140 + 140) % 140;
+        const sx = Math.cos(th) * Math.cos(ph) * dist;
+        const sy = Math.sin(ph) * dist;
+        const sz = Math.sin(th) * Math.cos(ph) * dist;
+        const col = i % 3 === 0 ? [0.65, 0.90, 1.0] : i % 3 === 1 ? [1.0, 0.88, 0.55] : [0.85, 0.65, 1.0];
+        cd.addBox(sx, sy, sz, 0.25, 0.25, 4.5, col, 1.8);
+      }
+      for (let g = 0; g < 4; g++) {
+        const gx = Math.cos(g * 1.57 + wt * 0.25) * 58, gy = Math.sin(g * 2.1) * 34;
+        const gz = -((200 - ((g * 50 + wt * 42) % 200)) - 20);
+        for (let arm = 0; arm < 10; arm++) {
+          const aa = arm * 0.62 + wt * 1.8, ar = 1.5 + arm * 0.9;
+          cd.addBox(gx + Math.cos(aa) * ar, gy + Math.sin(aa) * ar, gz, 0.9, 0.9, 0.9, g % 2 ? [0.95, 0.65, 1.0] : [0.35, 0.92, 1.0], 1.7);
+        }
+      }
+      // 9.3s - 10.0s: Early-game Seal Barrier Wall OR Late-game Golden Breakthrough
+      if (t > 9.3) {
+        const wp = (t - 9.3) / 0.7;
+        const wz = -140 + wp * 138;
+        if (!conduitCutscene.isFinale) {
+          cd.addBox(0, 0, wz, 48, 48, 2.5, [0.95, 0.22, 0.22], 1.8);
+        } else {
+          cd.addDisc(0, 0, wz, 28 * wp, 28 * wp, 16, [1.0, 0.90, 0.45], 2.0);
+        }
+      }
+    }
+
+    for (const [key, arr] of [["pos", cd.pos], ["norm", cd.norm], ["col", cd.col], ["em", cd.em]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf[key]);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.DYNAMIC_DRAW);
+    }
+    dynBuf.count = cd.pos.length / 3;
+    drawBuffers(dynBuf);
+
+    if (t >= 10.0) finishConduitCutscene(false);
+    requestAnimationFrame(frame);
+    return;
   }
 
   const onTitle = !startOverlay.classList.contains("hidden");
