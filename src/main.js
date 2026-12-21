@@ -1677,6 +1677,7 @@ function cleanSpokenText(rawText) {
 
 let dialogueOpen = false;
 let ambientDialogOpen = false;
+let dlgContinueShownAt = 0;
 let pauseOpen = false;
 let betaModalOpen = false;
 let conduitCutscene = null;
@@ -1882,6 +1883,7 @@ function openScriptRowDialogue(row, titleOverride = null) {
           dlgText.textContent = cleanSpokenText(ch.response);
           dlgChoices.innerHTML = "";
           dlgContinue.classList.remove("hidden");
+          dlgContinueShownAt = performance.now();
         } else {
           closeDialogue(false);
         }
@@ -1890,6 +1892,7 @@ function openScriptRowDialogue(row, titleOverride = null) {
     });
   } else {
     dlgContinue.classList.remove("hidden");
+    dlgContinueShownAt = performance.now();
   }
   dialogueOverlay.classList.remove("hidden");
 }
@@ -1915,6 +1918,7 @@ function openNpcDialogue(npc) {
     if (bgRef) bgRef.yaw = Math.atan2(player.x - bgRef.wx, player.z - bgRef.wz);
     dialogueOpen = true;
     ambientDialogOpen = true;
+    dlgContinueShownAt = performance.now();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     activeDialogRow = null;
     activeDialogNpc = null;
@@ -1948,6 +1952,7 @@ function openNpcDialogue(npc) {
   if (row.state === "DONE_BARK") {
     dialogueOpen = true;
     ambientDialogOpen = !VENDOR_MAP[npc.id];
+    if (ambientDialogOpen) dlgContinueShownAt = performance.now();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     activeDialogRow = row;
     dlgNameplate.textContent = npc.name.toUpperCase();
@@ -2206,8 +2211,13 @@ function closeDialogue(forceClose = false, skipRelock = false) {
   autoSave();
   if (!skipRelock) relockPointer();
 }
-dlgContinue.addEventListener("click", () => closeDialogue(false));
-dialogueOverlay.addEventListener("click", () => { if (dialogueOpen && ambientDialogOpen) closeDialogue(true); });
+dlgContinue.addEventListener("click", (e) => { e.stopPropagation(); closeDialogue(false); });
+window.addEventListener("click", () => {
+  if (!dialogueOpen || betaModalOpen || pauseOpen) return;
+  if (performance.now() - dlgContinueShownAt < 140) return;
+  if (ambientDialogOpen) closeDialogue(true);
+  else if (!dlgContinue.classList.contains("hidden")) closeDialogue(false);
+});
 
 const AIM_COS = Math.cos((10 * Math.PI) / 180);
 function isAimedAt(tx, tz, maxDist) {
