@@ -1,9 +1,11 @@
 // MYMA — Walkable Full-Scale Playable Story Beta (Pure WebGL + Full Quest/Dialogue/Vendor/Finale Loop)
 import { createDefaultState, loadSlot, saveSlot, eraseSlot, migrateSave } from "./state.js";
 import { selectDialogueForNpc, applyScriptEffects, applyChoiceSelection, FACTIONS, NPC_FACTION, getChoiceFactionHints } from "./dialogueEngine.js";
-import { loadGlbMesh } from "./glbLoader.js";
+import { loadGlbMesh } from "./glbLoader.js?v=45";
 
 const canvas = document.getElementById("glCanvas");
+canvas.tabIndex = 0;
+canvas.style.outline = "none";
 const gl = canvas.getContext("webgl", { antialias: true });
 if (!gl) {
   alert("WebGL is required for MYMA 3D.");
@@ -468,10 +470,6 @@ const VILLAGER_MODELS = [
   "rigged_robot", "hotdog_man",
 ];
 const GLB_CACHE = {};
-for (const [key, url] of Object.entries(MODEL_FILES)) {
-  loadGlbMesh(gl, url, 2.85 * (MODEL_HEIGHT_MULT[key] || 1.0)).then((mesh) => { GLB_CACHE[key] = mesh; }).catch((e) => console.warn("GLB load failed:", key, e));
-}
-loadGlbMesh(gl, "./assets/models/man_long_sleeves.glb", 2.85, "death").then((mesh) => { GLB_CACHE.courier_dead = mesh; }).catch((e) => console.warn("GLB load failed: courier_dead", e));
 
 // Poly Pizza CC0 World Structures & Mission Reference Props
 const STRUCT_FILES = {
@@ -494,9 +492,31 @@ const STRUCT_FILES = {
   anvil_forge:    ["./assets/structures/anvil_forge.glb",    1.7],
 };
 const STRUCT_CACHE = {};
-for (const [key, [url, th]] of Object.entries(STRUCT_FILES)) {
-  loadGlbMesh(gl, url, th, "idle", true).then((mesh) => { STRUCT_CACHE[key] = mesh; }).catch((e) => console.warn("Struct load failed:", key, e));
-}
+
+// Sequential non-blocking GLB loader so startup never stalls cursor/input
+(async function runGlbQueue() {
+  const priorityChars = ["courier_dead", "hooded_stranger", "farmer", "adventurer", "man_long_sleeves", "wizard", "eye_fighter"];
+  const priorityStructs = ["wagon_cart", "tavern", "windmill", "house_medieval", "market_stall", "well", "crates", "campfire"];
+  const jobs = [];
+  for (const k of priorityStructs) {
+    const [url, th] = STRUCT_FILES[k];
+    jobs.push(() => loadGlbMesh(gl, url, th, "idle", true).then((m) => { STRUCT_CACHE[k] = m; }));
+  }
+  for (const k of priorityChars) {
+    if (k === "courier_dead") jobs.push(() => loadGlbMesh(gl, "./assets/models/man_long_sleeves.glb", 2.85, "death").then((m) => { GLB_CACHE.courier_dead = m; }));
+    else jobs.push(() => loadGlbMesh(gl, MODEL_FILES[k], 2.85 * (MODEL_HEIGHT_MULT[k] || 1.0)).then((m) => { GLB_CACHE[k] = m; }));
+  }
+  for (const [k, [url, th]] of Object.entries(STRUCT_FILES)) {
+    if (!priorityStructs.includes(k)) jobs.push(() => loadGlbMesh(gl, url, th, "idle", true).then((m) => { STRUCT_CACHE[k] = m; }));
+  }
+  for (const [k, url] of Object.entries(MODEL_FILES)) {
+    if (!priorityChars.includes(k)) jobs.push(() => loadGlbMesh(gl, url, 2.85 * (MODEL_HEIGHT_MULT[k] || 1.0)).then((m) => { GLB_CACHE[k] = m; }));
+  }
+  for (const job of jobs) {
+    try { await job(); } catch (e) { console.warn("GLB load failed:", e); }
+    await new Promise((r) => setTimeout(r, 16));
+  }
+})();
 
 const WORLD_STRUCTURES = (() => {
   const specs = [
@@ -2743,7 +2763,7 @@ menuBtn.addEventListener("click", () => (pauseOpen ? closePauseMenu() : openPaus
 
 // Controls & Mouse Look
 const keys = {};
-let dragging = false, lastMouseX = 0, lastMouseY = 0;
+let lastMouseX = null, lastMouseY = null;
 let wasPointerLocked = false;
 document.addEventListener("pointerlockchange", () => {
   const locked = document.pointerLockElement === canvas;
@@ -2757,46 +2777,72 @@ document.addEventListener("pointerlockchange", () => {
   }
   wasPointerLocked = locked;
 });
+let lastPlErr = 0;
+document.addEventListener("pointerlockerror", () => {
+  const t = performance.now();
+  if (t - lastPlErr > 3000 && !dialogueOpen && !pauseOpen && !betaModalOpen && startOverlay.classList.contains("hidden")) {
+    lastPlErr = t;
+    toast("Click once on the game screen to lock mouse look.");
+  }
+});
 
+canvas.addEventListener("click", () => {
+  if (!startOverlay.classList.contains("hidden") || dialogueOpen || pauseOpen || betaModalOpen) return;
+  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    try { canvas.focus(); Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
+  }
+});
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("mousedown", (e) => {
+  if (!caveExiting && fadeOverlay.classList.contains("active")) fadeOverlay.classList.remove("active");
   if (!startOverlay.classList.contains("hidden") || dialogueOpen || pauseOpen || betaModalOpen) return;
   if (e.button === 2) {
     const near = getNearbyTarget();
     if (near) openNpcDialogue(near);
     return;
   }
-  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
-    try { Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
-  }
-  dragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+  lastMouseX = e.clientX; lastMouseY = e.clientY;
 });
-window.addEventListener("mouseup", () => { dragging = false; });
+window.addEventListener("blur", () => { lastMouseX = null; lastMouseY = null; });
+document.addEventListener("mouseleave", () => { lastMouseX = null; lastMouseY = null; });
 
 window.addEventListener("mousemove", (e) => {
   if (conduitCutscene) {
     const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
-    if (document.pointerLockElement === canvas) {
+    const locked = document.pointerLockElement === canvas || document.pointerLockElement === document.body;
+    if (locked) {
       conduitCutscene.yaw -= e.movementX * 0.0024 * sens;
       conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - e.movementY * 0.0022 * sens * ySign));
-    } else if (dragging) {
-      const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+    } else {
+      if (lastMouseX !== null) {
+        const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+        if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+          conduitCutscene.yaw -= dx * 0.0036 * sens;
+          conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - dy * 0.0032 * sens * ySign));
+        }
+      }
       lastMouseX = e.clientX; lastMouseY = e.clientY;
-      conduitCutscene.yaw -= dx * 0.004 * sens;
-      conduitCutscene.pitch = Math.max(-1.2, Math.min(1.2, conduitCutscene.pitch - dy * 0.004 * sens * ySign));
     }
     return;
   }
-  if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) return;
+  if (dialogueOpen || pauseOpen || betaModalOpen || !startOverlay.classList.contains("hidden")) {
+    lastMouseX = null; lastMouseY = null;
+    return;
+  }
   const ySign = settings.invertY ? -1 : 1, sens = settings.sensitivity;
-  if (document.pointerLockElement === canvas) {
+  const locked = document.pointerLockElement === canvas || document.pointerLockElement === document.body;
+  if (locked) {
     player.yaw -= e.movementX * 0.0024 * sens;
     player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - e.movementY * 0.0022 * sens * ySign));
-  } else if (dragging) {
-    const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+  } else {
+    if (lastMouseX !== null) {
+      const dx = e.clientX - lastMouseX, dy = e.clientY - lastMouseY;
+      if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+        player.yaw -= dx * 0.0036 * sens;
+        player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - dy * 0.0032 * sens * ySign));
+      }
+    }
     lastMouseX = e.clientX; lastMouseY = e.clientY;
-    player.yaw -= dx * 0.004 * sens;
-    player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - dy * 0.004 * sens * ySign));
   }
 });
 

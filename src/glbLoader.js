@@ -206,9 +206,10 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
       const indices = prim.indices !== undefined ? readAccessor(gltf, bin, prim.indices).data : null;
       const triCount = indices ? indices.length / 3 : posAcc.count / 3;
 
-      const getMat = (vi) => {
+      const m0Buf = new Float32Array(16), m1Buf = new Float32Array(16), m2Buf = new Float32Array(16);
+      const getMat = (vi, out) => {
         if (!hasSkin) return world;
-        const m = new Float32Array(16);
+        out.fill(0);
         let wSum = 0;
         for (let k = 0; k < 4; k++) {
           const w = wgtAcc.data[vi * 4 + k];
@@ -216,9 +217,9 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
           const jm = jointsMats[Math.round(jntAcc.data[vi * 4 + k])];
           if (!jm) continue;
           wSum += w;
-          for (let e = 0; e < 16; e++) m[e] += jm[e] * w;
+          for (let e = 0; e < 16; e++) out[e] += jm[e] * w;
         }
-        return wSum > 0.001 ? m : world;
+        return wSum > 0.001 ? out : world;
       };
       const xformP = (vi, m) => {
         const x = posAcc.data[vi * 3], y = posAcc.data[vi * 3 + 1], z = posAcc.data[vi * 3 + 2];
@@ -254,7 +255,7 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
         const i0 = indices ? indices[t * 3] : t * 3;
         const i1 = indices ? indices[t * 3 + 1] : t * 3 + 1;
         const i2 = indices ? indices[t * 3 + 2] : t * 3 + 2;
-        const m0 = getMat(i0), m1 = getMat(i1), m2 = getMat(i2);
+        const m0 = getMat(i0, m0Buf), m1 = getMat(i1, m1Buf), m2 = getMat(i2, m2Buf);
         const p0 = xformP(i0, m0), p1 = xformP(i1, m1), p2 = xformP(i2, m2);
         let n0, n1, n2;
         if (normAcc) {
@@ -292,31 +293,46 @@ export async function loadGlbMesh(gl, url, targetHeight = 2.85, poseMode = "idle
     posOut[i + 2] = (posOut[i + 2] - cz) * s;
   }
 
-  // Static T-pose Arm-Lowering for character models without an idle/standing animation
+  // Static T-pose Arm-Lowering (supports X or Z facing + auto-detects shoulder height for tall hats)
   if (!anim && !isProp) {
-    let upMinX = Infinity, upMaxX = -Infinity;
+    let minAX = Infinity, maxAX = -Infinity, minAZ = Infinity, maxAZ = -Infinity;
     for (let i = 0; i < posOut.length; i += 3) {
       const y = posOut[i + 1];
-      if (y >= 0.56 * targetHeight && y <= 0.86 * targetHeight) {
-        if (posOut[i] < upMinX) upMinX = posOut[i];
-        if (posOut[i] > upMaxX) upMaxX = posOut[i];
+      if (y >= 0.44 * targetHeight && y <= 0.86 * targetHeight) {
+        if (posOut[i] < minAX) minAX = posOut[i];
+        if (posOut[i] > maxAX) maxAX = posOut[i];
+        if (posOut[i + 2] < minAZ) minAZ = posOut[i + 2];
+        if (posOut[i + 2] > maxAZ) maxAZ = posOut[i + 2];
       }
     }
-    if (upMaxX - upMinX > 0.60 * targetHeight) {
-      const shX = 0.16 * targetHeight, shY = 0.77 * targetHeight, blendW = 0.08 * targetHeight;
+    const spanX = maxAX - minAX, spanZ = maxAZ - minAZ;
+    const useZ = spanZ > spanX;
+    const span = Math.max(spanX, spanZ);
+    if (span > 0.52 * targetHeight) {
+      const cOff = useZ ? 2 : 0;
+      let sumY = 0, cntY = 0;
       for (let i = 0; i < posOut.length; i += 3) {
-        const x = posOut[i], y = posOut[i + 1], ax = Math.abs(x);
-        if (ax > shX && y >= 0.54 * targetHeight && y <= 0.88 * targetHeight) {
-          const t = Math.min(1, (ax - shX) / blendW);
-          const sign = x < 0 ? -1 : 1;
-          const ang = -sign * 1.02 * t; // ~58 deg downward around shoulder
+        const y = posOut[i + 1];
+        if (y >= 0.44 * targetHeight && y <= 0.86 * targetHeight && Math.abs(posOut[i + cOff]) > 0.28 * targetHeight) {
+          sumY += y; cntY++;
+        }
+      }
+      const armY = cntY > 0 ? sumY / cntY : 0.70 * targetHeight;
+      const shDist = 0.15 * targetHeight, blendW = 0.08 * targetHeight;
+      const yLo = armY - 0.14 * targetHeight, yHi = armY + 0.14 * targetHeight;
+      for (let i = 0; i < posOut.length; i += 3) {
+        const c = posOut[i + cOff], y = posOut[i + 1], ac = Math.abs(c);
+        if (ac > shDist && y >= yLo && y <= yHi) {
+          const t = Math.min(1, (ac - shDist) / blendW);
+          const sign = c < 0 ? -1 : 1;
+          const ang = -sign * 1.12 * t; // ~64 deg downward around shoulder
           const ca = Math.cos(ang), sa = Math.sin(ang);
-          const px = sign * shX, dx = x - px, dy = y - shY;
-          posOut[i] = px + dx * ca - dy * sa;
-          posOut[i + 1] = shY + dx * sa + dy * ca;
-          const nx = normOut[i], ny = normOut[i + 1];
-          normOut[i] = nx * ca - ny * sa;
-          normOut[i + 1] = nx * sa + ny * ca;
+          const pc = sign * shDist, dc = c - pc, dy = y - armY;
+          posOut[i + cOff] = pc + dc * ca - dy * sa;
+          posOut[i + 1] = armY + dc * sa + dy * ca;
+          const nc = normOut[i + cOff], ny = normOut[i + 1];
+          normOut[i + cOff] = nc * ca - ny * sa;
+          normOut[i + 1] = nc * sa + ny * ca;
         }
       }
     }
